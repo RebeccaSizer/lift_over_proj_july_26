@@ -78,7 +78,6 @@ def validate_row(df):
         if len(row) != row_count:
             logging.warning(f"Row {index} has a different number of columns than expected: {len(row)} vs {row_count}")
 
-
 #check what builds there are within the dataset 
 #print(f"unique builds {df_bed["buildId"].unique()}") #['NCBI36', 'GRCh37']
 
