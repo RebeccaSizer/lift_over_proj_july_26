@@ -1,3 +1,12 @@
+"""
+For UCSC liftover I need a Conda env. 
+
+Run the following commands:
+wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+bash Miniconda3-latest-Linux-x86_64.sh
+
+"""
+
 # ------------------------------------------------------------------
 # UCSC LIFTOVER
 # ------------------------------------------------------------------
@@ -8,15 +17,17 @@ from modules import config
 
 def run_ucsc():
 
-    lifted = config.OUTDIR / "ucsc_lifted.bed"
-    unmapped = config.OUTDIR / "ucsc_unmapped.bed"
+    lifted = config.OUTDIR / "ucsc_lifted_350.bed"
+    unmapped = config.OUTDIR / "ucsc_unmapped_350.bed"
 
     cmd = [
         "liftOver",
         config.BED_FILE,
         config.CHAIN_FILE,
         str(lifted),
-        str(unmapped)
+        str(unmapped),
+        "-bedPlus=3",
+        "-minMatch=0.95"
     ]
 
     subprocess.run(cmd, check=True)
