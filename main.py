@@ -40,6 +40,7 @@ def load_input(path: str) -> pd.DataFrame:
     # Assign only as many column names as there are columns
     df.columns = INPUT_COLS[: len(df.columns)]
     print(f"[INPUT]    {len(df):>6} records  |  {len(df.columns)} columns  |  {path}")
+    print(f"{df.head(3)}")
     return df
 
 
@@ -208,7 +209,7 @@ def unique_to_each(original, ucsc_lifted, cm_lifted, ucsc_unmapped, cm_unmapped)
     """Section 6: Records lifted by one tool but not the other."""
     ucsc_ids = set(ucsc_lifted["UniqueID"])
     cm_ids   = set(cm_lifted["UniqueID"])
-    all_ids  = set(original["UniqueID"])
+    all_ids  = set(original["sampleID"])
 
     only_ucsc = ucsc_ids - cm_ids
     only_cm   = cm_ids   - ucsc_ids
