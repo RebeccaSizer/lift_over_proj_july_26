@@ -126,4 +126,21 @@ df_GRCh37_bed[[ "chrNum", "startpos", "endpos", "UniqueID" ]].to_csv(
     index=False
 )
 
+#save the two dataframes  as bed files for liftover with tools 
+df_NCBI36_bed.to_csv(
+    os.path.join(output_dir, "CytoSure_Legacy_NCBI36_full.bed"),
+    sep="\t",
+    header=True,
+    index=False
+)
+
+df_GRCh37_bed.to_csv(
+    os.path.join(output_dir, "CytoSure_Legacy_GRCh37_full.bed"),
+    sep="\t",
+    header=True,
+    index=False
+)
+
+
+
 
