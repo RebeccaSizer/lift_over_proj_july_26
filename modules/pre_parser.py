@@ -1,9 +1,8 @@
 import logging
 import pandas as pd
 import os
+from modules import config
 
-#set the paths for directories (loading and saving data)
-path_to_csv = "/data/dev/beckys/beckys/liftover/data/CytoSure_Legacy_Data_Import(in).csv"
 output_dir = "/data/dev/beckys/beckys/liftover/data/"
 
 #set up logging 
@@ -88,58 +87,48 @@ def validate_row(df):
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 #save the necessary files for liftover
 if __name__ == "__main__":
-    df_bed = load_csv(path_to_csv)
-    validate_row(df_bed)
-    df_valid = check_start_end(df_bed)
+    df_bed_full = load_csv(config.ORIGINAL_CSV)
+    validate_row(df_bed_full)
+    df_valid_for_ucsc = check_start_end(df_bed_full)
 
-df_NCBI36_bed = df_valid[df_valid["buildId"] == "NCBI36"]
-df_GRCh37_bed = df_valid[df_valid["buildId"] == "GRCh37"]
+    #split df by build 
+    df_NCBI36_bed_ucsc = df_valid_for_ucsc[df_valid_for_ucsc["buildId"] == "NCBI36"]
+    df_GRCh37_bed_ucsc = df_valid_for_ucsc[df_valid_for_ucsc["buildId"] == "GRCh37"]
 
+    df_NCBI36_bed_full = df_bed_full[df_bed_full["buildId"] == "NCBI36"]
+    df_GRCh37_bed_full = df_bed_full[df_bed_full["buildId"] == "GRCh37"]
 
-#save the two dataframes  as bed files for liftover with tools 
-df_NCBI36_bed[[ "chrNum", "startpos", "endpos", "UniqueID" ]].to_csv(
-    os.path.join(output_dir, "CytoSure_Legacy_NCBI36.bed"),
-    sep="\t",
-    header=False,
-    index=False
-)
+    #save the two dataframes  as bed files for liftover with tools (4 cols) 
+    df_NCBI36_bed_ucsc[[ "chrNum", "startpos", "endpos", "UniqueID" ]].to_csv(
+        os.path.join(output_dir, "CytoSure_Legacy_NCBI36_ucsc.bed"),
+        sep="\t",
+        header=False,
+        index=False
+    )
 
-df_GRCh37_bed[[ "chrNum", "startpos", "endpos", "UniqueID" ]].to_csv(
-    os.path.join(output_dir, "CytoSure_Legacy_GRCh37.bed"),
-    sep="\t",
-    header=False,
-    index=False
-)
+    df_GRCh37_bed_ucsc[[ "chrNum", "startpos", "endpos", "UniqueID" ]].to_csv(
+        os.path.join(output_dir, "CytoSure_Legacy_GRCh37_ucsc.bed"),
+        sep="\t",
+        header=False,
+        index=False
+    )
 
-#save the two dataframes  as bed files for liftover with tools 
-df_NCBI36_bed.to_csv(
-    os.path.join(output_dir, "CytoSure_Legacy_NCBI36_full.bed"),
-    sep="\t",
-    header=True,
-    index=False
-)
+    #save the two dataframes  as bed files for merging with outputs 
+    df_NCBI36_bed_full.to_csv(
+        os.path.join(output_dir, "CytoSure_Legacy_NCBI36_full.bed"),
+        sep="\t",
+        header=True,
+        index=False
+    )
 
-df_GRCh37_bed.to_csv(
-    os.path.join(output_dir, "CytoSure_Legacy_GRCh37_full.bed"),
-    sep="\t",
-    header=True,
-    index=False
-)
+    df_GRCh37_bed_full.to_csv(
+        os.path.join(output_dir, "CytoSure_Legacy_GRCh37_full.bed"),
+        sep="\t",
+        header=True,
+        index=False
+    )
 
 
 
