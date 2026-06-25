@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liftover"
+version = "0.1.0"
+description = "A pipeline to lift over coordinates from GRCh37 to GRCh38."
+authors = [
+    { name = "Rebecca Sizer", email = "rebecca.sizer2@nhs.net" }
+]
+dependencies = [
+    "numpy==2.4.6",
+    "pandas==3.0.3",
+    "pysam==0.24.0",
+]
+
+requires-python = ">=3.9"
