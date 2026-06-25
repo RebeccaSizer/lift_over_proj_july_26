@@ -14,6 +14,9 @@ import pandas as pd
 from modules import config
 import ast 
 
+############################
+#CHANGE PRINT TO LOGGING 
+#############################
 #Logging
 logging.basicConfig(
     level=logging.INFO,
