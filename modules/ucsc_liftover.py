@@ -14,10 +14,6 @@ bash Miniconda3-latest-Linux-x86_64.sh
 import subprocess
 from modules import config
 
-GRCh37_BED = "data/CytoSure_Legacy_GRCh37_ucsc.bed"
-NCBI36_BED = "data/CytoSure_Legacy_NCBI36_ucsc.bed"
-
-
 def run_ucsc(bed_file: str):
 
     lifted = config.OUTDIR / "ucsc_lifted.bed"
@@ -39,4 +35,4 @@ def run_ucsc(bed_file: str):
 
 #test the function
 if __name__=='__main__':
-    run_ucsc(GRCh37_BED)
+    run_ucsc(config.GRCh37_BED)
