@@ -31,7 +31,7 @@ def load_csv(path_to_csv):
         logging.info(f"Loading file: {path_to_csv} with {len(df)} rows and {len(df.columns)} columns")
 
         #reorder the columns so that the chr, start and end, coordinates are at the start. this is needed so that the liftover tools work correctly. 
-        df_bed = df[["chrNum", "startpos", "endpos", "sampleID", "sampleName", "arrayType", "changeType", "copyNumber", "assessment", "logRatio_raw", "copyNumber", "sample_sex", "buildId"]]
+        df_bed = df[["chrNum", "startpos", "endpos", "sampleID", "sampleName", "arrayType", "changeType", "copyNumber", "assessment", "logRatio_raw", "copyNumber", "sample_sex", "buildId"]].copy()
 
         #create a uniqueID for each sample so that all can be tracked
         # Sanitise each component before joining to prevent tab/whitespace splitting the field
@@ -54,8 +54,6 @@ def load_csv(path_to_csv):
     except Exception as e:
         logging.error(f"Error loading file: {path_to_csv}. Error: {e}")
         raise   
-
-    
 
 def check_start_end(df): 
     
@@ -88,7 +86,7 @@ def validate_row(df):
 
 
 #save the necessary files for liftover
-if __name__ == "__main__":
+def main_pre():
     df_bed_full = load_csv(config.ORIGINAL_CSV)
     validate_row(df_bed_full)
     df_valid_for_ucsc = check_start_end(df_bed_full)
@@ -130,6 +128,8 @@ if __name__ == "__main__":
         index=False
     )
 
+    logging.info(f"files loaded successfully")
 
-
+if __name__=="__main__":
+    main_pre()
 

@@ -25,17 +25,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# CONFIG — edit these paths and column settings 
-MAPPED_BED     = "outputs/ucsc_lifted.bed"       # UCSC liftOver "mapped" output
-UNMAPPED_BED   = "outputs/ucsc_unmapped.bed"     # UCSC liftOver "unmapped" output
-OUTPUT_FILE    = "outputs/merged_lifted.bed"    # where to write the final merged output
-REMOVED_VARIANTS = "outputs/unammped_rows.txt"
-ORIGINAL_ID_COL = "UniqueID"
-
-BED_COLS = ["chrom", "start", "end", "UniqueID"]  # extend if your BED has more columns
-INPUT_COLS = ["chrNum", "startpos", "endpos", "sampleID", "sampleName", "arrayType", "changeType", "copyNumber", "assessment", "logRatio_raw", "copyNumber", "sample_sex", "buildId", "UniqueID"]  # extend if your BED has more columns
-INVALID_REASON  = "Removed before liftover - start coordinate greater than end coordinate"
-
 def load_input(path_to_csv: str) -> pd.DataFrame:
 
     """
@@ -138,36 +127,36 @@ def add_occurrence_index(df: pd.DataFrame, id_col: str) -> pd.DataFrame:
     df["_occurrence"] = df.groupby(id_col).cumcount()
     return df
 
-def main():
+def main_post():
     original = load_input(config.ORIGINAL_BED)
-    mapped = load_output(MAPPED_BED)
-    unmapped = parse_unmapped(UNMAPPED_BED)
-    invalid_ids = load_removed_invalid(REMOVED_VARIANTS, ORIGINAL_ID_COL)
+    mapped = load_output(config.MAPPED_BED)
+    unmapped = parse_unmapped(config.UNMAPPED_BED)
+    invalid_ids = load_removed_invalid(config.REMOVED_VARIANTS, config.ORIGINAL_ID_COL)
  
     # Split original into:
     #   - rows that were actually sent to LiftOver (everything NOT in invalid_ids)
     #   - rows that were filtered out beforehand (everything in invalid_ids)
 
-    is_invalid_mask = original[ORIGINAL_ID_COL].astype(str).isin(invalid_ids)
+    is_invalid_mask = original[config.ORIGINAL_ID_COL].astype(str).isin(invalid_ids)
     sent_to_liftover = original.loc[~is_invalid_mask].copy()
     removed_rows = original.loc[is_invalid_mask].copy()
  
     # Occurrence-counting only happens on the rows actually sent to LiftOver,
     # since that's the population mapped.bed and unmapped.bed reflect
-    sent_to_liftover = add_occurrence_index(sent_to_liftover, ORIGINAL_ID_COL)
+    sent_to_liftover = add_occurrence_index(sent_to_liftover, config.ORIGINAL_ID_COL)
     mapped = add_occurrence_index(mapped, "UniqueID")
     unmapped = add_occurrence_index(unmapped, "UniqueID")
  
     merged = sent_to_liftover.merge(
         mapped[["UniqueID", "_occurrence", "new_start", "new_end"]],
-        left_on=[ORIGINAL_ID_COL, "_occurrence"],
+        left_on=[config.ORIGINAL_ID_COL, "_occurrence"],
         right_on=["UniqueID", "_occurrence"],
         how="left",
         suffixes=("", "_from_mapped"),
     )
     merged = merged.merge(
         unmapped[["UniqueID", "_occurrence", "reason"]],
-        left_on=[ORIGINAL_ID_COL, "_occurrence"],
+        left_on=[config.ORIGINAL_ID_COL, "_occurrence"],
         right_on=["UniqueID", "_occurrence"],
         how="left",
         suffixes=("", "_from_unmapped"),
@@ -186,7 +175,7 @@ def main():
     # and their "success" value is the fixed invalid reason
     removed_rows["new_start"] = pd.NA
     removed_rows["new_end"] = pd.NA
-    removed_rows["success"] = INVALID_REASON
+    removed_rows["success"] = config.INVALID_REASON
  
     # Combine the two populations back into one DataFrame.
     # Keep only the columns we actually want in the final output.
@@ -200,8 +189,8 @@ def main():
     # input file, restore that order here using the original index
     original_with_idx = original.reset_index().rename(columns={"index": "_orig_order"})
     final_df = final_df.merge(
-        original_with_idx[[ORIGINAL_ID_COL, "_orig_order"]].drop_duplicates(subset=ORIGINAL_ID_COL, keep="first"),
-        on=ORIGINAL_ID_COL,
+        original_with_idx[[config.ORIGINAL_ID_COL, "_orig_order"]].drop_duplicates(subset=config.ORIGINAL_ID_COL, keep="first"),
+        on=config.ORIGINAL_ID_COL,
         how="left"
     )
 
@@ -212,7 +201,7 @@ def main():
     n_orig = len(original)
     n_final = len(final_df)
     n_success = (final_df["success"] == "Yes").sum()
-    n_invalid = (final_df["success"] == INVALID_REASON).sum()
+    n_invalid = (final_df["success"] == config.INVALID_REASON).sum()
     n_other_fail = n_final - n_success - n_invalid
  
     logging.info(f"Original rows:        {n_orig}")
@@ -225,13 +214,13 @@ def main():
     if n_other_fail:
         logging.info("\nFailure reason breakdown (liftover failures only):")
         logging.info(final_df.loc[
-            (final_df["success"] != "Yes") & (final_df["success"] != INVALID_REASON),
+            (final_df["success"] != "Yes") & (final_df["success"] != config.INVALID_REASON),
             "success"
         ].value_counts())
  
-    final_df.to_csv(OUTPUT_FILE, sep="\t", index=False)
-    logging.info(f"\nWritten to {OUTPUT_FILE}")
+    final_df.to_csv(config.OUTPUT_FILE, sep="\t", index=False)
+    logging.info(f"\nWritten to {config.OUTPUT_FILE}")
  
  
 if __name__ == "__main__":
-    main()
+    main_post()
