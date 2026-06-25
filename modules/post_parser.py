@@ -14,9 +14,6 @@ import pandas as pd
 from modules import config
 import ast 
 
-############################
-#CHANGE PRINT TO LOGGING 
-#############################
 #Logging
 logging.basicConfig(
     level=logging.INFO,
@@ -92,18 +89,6 @@ def load_removed_invalid(path: str, id_col: str) -> set:
     """
     Load the txt file of saved dictionaries and return the set of UniqueIDs
     that were removed before LiftOver.
- 
-    Uses ast.literal_eval, which is strict and only accepts genuine Python
-    literals. If your dictionaries were generated from a pandas DataFrame
-    (e.g. df.to_dict(orient="records") written out with str() or print()),
-    they commonly contain tokens that are NOT valid literals, such as:
-        - bare nan          (pandas missing value repr)
-        - numpy scalar reprs like np.int64(5) or array(5)
-        - pandas Timestamp(...)
-    These break ast.literal_eval because they look like function/variable
-    references, not literal values. We neutralise the common ones below
-    before parsing. If parsing still fails, print the offending line so
-    you can see exactly what's in it.
     """
     import re
  
@@ -136,12 +121,11 @@ def load_removed_invalid(path: str, id_col: str) -> set:
             try:
                 records.append(ast.literal_eval(sanitise(line)))
             except (ValueError, SyntaxError):
-                print(f"Could not parse line {line_num}, even after sanitising:")
-                print(f"  {line}")
+                logging.warning(f"Could not parse line {line_num}, even after sanitising:")
+                logging.warning(f"  {line}")
                 raise
  
     ids = {str(r[id_col]) for r in records if id_col in r}
-    print(f"{ids}")
     return ids
 
 def add_occurrence_index(df: pd.DataFrame, id_col: str) -> pd.DataFrame:
@@ -163,11 +147,7 @@ def main():
     # Split original into:
     #   - rows that were actually sent to LiftOver (everything NOT in invalid_ids)
     #   - rows that were filtered out beforehand (everything in invalid_ids)
-    #
-    # IMPORTANT: this assumes a removed row can be uniquely identified by
-    # UniqueID. If UniqueID can repeat AND some occurrences of that ID were
-    # removed while others were not, this simple set-membership check isn't
-    # enough - see the note at the bottom of this script.
+
     is_invalid_mask = original[ORIGINAL_ID_COL].astype(str).isin(invalid_ids)
     sent_to_liftover = original.loc[~is_invalid_mask].copy()
     removed_rows = original.loc[is_invalid_mask].copy()
@@ -224,36 +204,33 @@ def main():
         on=ORIGINAL_ID_COL,
         how="left"
     )
-    # NOTE: the drop_duplicates above is a simplification - if UniqueID
-    # repeats, this won't perfectly preserve order for every duplicate.
-    # If exact original row order matters and you have duplicate IDs,
-    # let me know and we can track a proper row-level index through the
-    # whole pipeline instead.
+
+
     final_df = final_df.sort_values("_orig_order").drop(columns=["_orig_order"]).reset_index(drop=True)
  
-    # ── Sanity checks ───────────────────────────────────────────────────────
+    #Sanity check
     n_orig = len(original)
     n_final = len(final_df)
     n_success = (final_df["success"] == "Yes").sum()
     n_invalid = (final_df["success"] == INVALID_REASON).sum()
     n_other_fail = n_final - n_success - n_invalid
  
-    print(f"Original rows:        {n_orig}")
-    print(f"Final output rows:    {n_final}")
+    logging.info(f"Original rows:        {n_orig}")
+    logging.info(f"Final output rows:    {n_final}")
     if n_orig != n_final:
-        print("WARNING: row count mismatch — investigate before trusting results.")
-    print(f"Successfully lifted:  {n_success}")
-    print(f"Removed pre-liftover (start > end): {n_invalid}  (expected 12)")
-    print(f"Failed during liftover: {n_other_fail}")
+        logging.warning("WARNING: row count mismatch — investigate before trusting results.")
+    logging.info(f"Successfully lifted:  {n_success}")
+    logging.info(f"Removed pre-liftover (start > end): {n_invalid}  (expected 12)")
+    logging.info(f"Failed during liftover: {n_other_fail}")
     if n_other_fail:
-        print("\nFailure reason breakdown (liftover failures only):")
-        print(final_df.loc[
+        logging.info("\nFailure reason breakdown (liftover failures only):")
+        logging.info(final_df.loc[
             (final_df["success"] != "Yes") & (final_df["success"] != INVALID_REASON),
             "success"
         ].value_counts())
  
     final_df.to_csv(OUTPUT_FILE, sep="\t", index=False)
-    print(f"\nWritten to {OUTPUT_FILE}")
+    logging.info(f"\nWritten to {OUTPUT_FILE}")
  
  
 if __name__ == "__main__":
