@@ -5,6 +5,11 @@ Run the following commands:
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
 
+chain file for GRCh36: 
+wget https://hgdownload.soe.ucsc.edu/goldenPath/hg18/liftOver/hg18ToHg38.over.chain.gz
+
+chain file for GRCh37:
+wget https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz
 """
 
 # ------------------------------------------------------------------
@@ -13,26 +18,62 @@ bash Miniconda3-latest-Linux-x86_64.sh
 
 import subprocess
 from modules import config
+import logging
 
-def run_ucsc(bed_file: str):
-
-    lifted = config.OUTDIR / "ucsc_lifted.bed"
-    unmapped = config.OUTDIR / "ucsc_unmapped.bed"
-
-    cmd = [
-        "liftOver",
-        bed_file,
-        config.CHAIN_FILE,
-        str(lifted),
-        str(unmapped),
-        "-bedPlus=3",
-        "-minMatch=0.95"
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('pipeline.log'),
+        logging.StreamHandler()
     ]
+)
+logger = logging.getLogger(__name__)
+
+#for lifting NCBI36 to GRCh38 
+def run_ucsc(bed_file: str, genome_build):
+
+    if genome_build == 36:
+
+        lifted = config.OUTDIR / "ucsc_lifted_ncbi_36.bed"
+        unmapped = config.OUTDIR / "ucsc_unmapped_ncbi_36.bed"
+
+        cmd = [
+            "liftOver",
+            bed_file,
+            config.CHAIN_FILE_36,
+            str(lifted),
+            str(unmapped),
+            "-bedPlus=3",
+            "-minMatch=0.95"
+        ]
+
+        logging.info(f"UCSC liftover command for build GRCh36 to GRCh38: {cmd}")
+    
+    if genome_build == 37:
+
+        lifted = config.OUTDIR / "ucsc_lifted_grch_37.bed"
+        unmapped = config.OUTDIR / "ucsc_unmapped_grch_37.bed"
+
+        cmd = [
+            "liftOver",
+            bed_file,
+            config.CHAIN_FILE_37,
+            str(lifted),
+            str(unmapped),
+            "-bedPlus=3",
+            "-minMatch=0.95"
+        ]
+        
+        logging.info(f"UCSC liftover command for build GRCh37 to GRCh38: {cmd}")
 
     subprocess.run(cmd, check=True)
+    logging.info(f"Liftover complete.\nMapped file: {lifted}\nUnmapped file: {unmapped}")
 
     return lifted, unmapped
 
+
 #test the function
 if __name__=='__main__':
-    run_ucsc(config.GRCh37_BED)
+    run_ucsc(config.NCBI36_BED, 36)
+    run_ucsc(config.GRCh37_BED, 37)

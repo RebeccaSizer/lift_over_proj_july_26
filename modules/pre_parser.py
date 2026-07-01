@@ -95,9 +95,6 @@ def main_pre():
     df_NCBI36_bed_ucsc = df_valid_for_ucsc[df_valid_for_ucsc["buildId"] == "NCBI36"]
     df_GRCh37_bed_ucsc = df_valid_for_ucsc[df_valid_for_ucsc["buildId"] == "GRCh37"]
 
-    df_NCBI36_bed_full = df_bed_full[df_bed_full["buildId"] == "NCBI36"]
-    df_GRCh37_bed_full = df_bed_full[df_bed_full["buildId"] == "GRCh37"]
-
     #save the two dataframes  as bed files for liftover with tools (4 cols) 
     df_NCBI36_bed_ucsc[[ "chrNum", "startpos", "endpos", "UniqueID" ]].to_csv(
         os.path.join(output_dir, "CytoSure_Legacy_NCBI36_ucsc.bed"),
@@ -114,15 +111,8 @@ def main_pre():
     )
 
     #save the two dataframes  as bed files for merging with outputs 
-    df_NCBI36_bed_full.to_csv(
-        os.path.join(output_dir, "CytoSure_Legacy_NCBI36_full.bed"),
-        sep="\t",
-        header=True,
-        index=False
-    )
-
-    df_GRCh37_bed_full.to_csv(
-        os.path.join(output_dir, "CytoSure_Legacy_GRCh37_full.bed"),
+    df_bed_full.to_csv(
+        os.path.join(output_dir, "CytoSure_Legacy_full.bed"),
         sep="\t",
         header=True,
         index=False

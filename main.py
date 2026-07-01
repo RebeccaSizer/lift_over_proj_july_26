@@ -6,5 +6,6 @@ from modules.post_parser import main_post
 
 #string together 
 main_pre()
-run_ucsc(config.GRCh37_BED)
+run_ucsc(config.NCBI36_BED, 36)
+run_ucsc(config.GRCh37_BED, 37)
 main_post()

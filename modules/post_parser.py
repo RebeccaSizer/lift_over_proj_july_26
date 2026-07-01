@@ -127,27 +127,19 @@ def add_occurrence_index(df: pd.DataFrame, id_col: str) -> pd.DataFrame:
     df["_occurrence"] = df.groupby(id_col).cumcount()
     return df
 
-def main_post():
-    original = load_input(config.ORIGINAL_BED)
-    mapped = load_output(config.MAPPED_BED)
-    unmapped = parse_unmapped(config.UNMAPPED_BED)
-    invalid_ids = load_removed_invalid(config.REMOVED_VARIANTS, config.ORIGINAL_ID_COL)
- 
-    # Split original into:
-    #   - rows that were actually sent to LiftOver (everything NOT in invalid_ids)
-    #   - rows that were filtered out beforehand (everything in invalid_ids)
+def success_value(row):
+        if pd.notna(row["new_start"]) and pd.notna(row["new_end"]):
+            return "Yes"
+        if pd.notna(row["reason"]):
+            return row["reason"]
+        return "Unknown - not found in mapped or unmapped output"
 
-    is_invalid_mask = original[config.ORIGINAL_ID_COL].astype(str).isin(invalid_ids)
-    sent_to_liftover = original.loc[~is_invalid_mask].copy()
-    removed_rows = original.loc[is_invalid_mask].copy()
- 
-    # Occurrence-counting only happens on the rows actually sent to LiftOver,
-    # since that's the population mapped.bed and unmapped.bed reflect
-    sent_to_liftover = add_occurrence_index(sent_to_liftover, config.ORIGINAL_ID_COL)
-    mapped = add_occurrence_index(mapped, "UniqueID")
-    unmapped = add_occurrence_index(unmapped, "UniqueID")
- 
-    merged = sent_to_liftover.merge(
+def merge_population(df, mapped_df, unmapped_df):
+    df      = add_occurrence_index(df,         config.ORIGINAL_ID_COL)
+    mapped  = add_occurrence_index(mapped_df,  "UniqueID")
+    unmapped = add_occurrence_index(unmapped_df, "UniqueID")
+
+    merged = df.merge(
         mapped[["UniqueID", "_occurrence", "new_start", "new_end"]],
         left_on=[config.ORIGINAL_ID_COL, "_occurrence"],
         right_on=["UniqueID", "_occurrence"],
@@ -161,15 +153,46 @@ def main_post():
         how="left",
         suffixes=("", "_from_unmapped"),
     )
- 
-    def success_value(row):
-        if pd.notna(row["new_start"]) and pd.notna(row["new_end"]):
-            return "Yes"
-        if pd.notna(row["reason"]):
-            return row["reason"]
-        return "Unknown - not found in mapped or unmapped output"
- 
+
     merged["success"] = merged.apply(success_value, axis=1)
+    return merged
+
+def main_post():
+    original = load_input(config.ORIGINAL_BED)
+
+    # Save original row order immediately
+    original = original.copy()
+    original["_orig_order"] = range(len(original))
+
+    mapped_36 = load_output(config.MAPPED_BED_36)
+    unmapped_36 = parse_unmapped(config.UNMAPPED_BED_36)
+
+    mapped_37 = load_output(config.MAPPED_BED_37)
+    unmapped_37 = parse_unmapped(config.UNMAPPED_BED_37)
+
+    invalid_ids = load_removed_invalid(config.REMOVED_VARIANTS, config.ORIGINAL_ID_COL)
+ 
+    # Split invalid rows where rows where the start > end
+    is_invalid_mask = original[config.ORIGINAL_ID_COL].astype(str).isin(invalid_ids)
+
+    removed_rows = original.loc[is_invalid_mask].copy()
+
+    #split valid rowa into bui;d
+    valid = original.loc[~is_invalid_mask].copy()
+
+    is_36_mask = valid[config.BUILD_COL] == config.BUILD_36_VALUE  # e.g. buildId == "NCBI36"
+
+    sent_36 = valid.loc[is_36_mask].copy()
+    sent_37 = valid.loc[~is_36_mask].copy()   # everything else is GRCh37
+    
+    #merge each with orig
+    result_36 = merge_population(sent_36, mapped_36, unmapped_36)
+    result_37 = merge_population(sent_37, mapped_37, unmapped_37)
+
+    merged = pd.concat(
+        [result_36, result_37],
+        ignore_index=True
+    )
  
     # Now handle the removed/invalid rows: they have no new_start/new_end,
     # and their "success" value is the fixed invalid reason
@@ -187,15 +210,15 @@ def main_post():
  
     # If you need the final output in the SAME ROW ORDER as your original
     # input file, restore that order here using the original index
-    original_with_idx = original.reset_index().rename(columns={"index": "_orig_order"})
+    original_with_idx = original.reset_index().rename(columns={"index": "_occurrence"})
     final_df = final_df.merge(
-        original_with_idx[[config.ORIGINAL_ID_COL, "_orig_order"]].drop_duplicates(subset=config.ORIGINAL_ID_COL, keep="first"),
+        original_with_idx[[config.ORIGINAL_ID_COL, "_occurrence"]].drop_duplicates(subset=config.ORIGINAL_ID_COL, keep="first"),
         on=config.ORIGINAL_ID_COL,
         how="left"
     )
 
 
-    final_df = final_df.sort_values("_orig_order").drop(columns=["_orig_order"]).reset_index(drop=True)
+    final_df = final_df.sort_values("_occurrence").drop(columns=["_occurrence"]).reset_index(drop=True)
  
     #Sanity check
     n_orig = len(original)
