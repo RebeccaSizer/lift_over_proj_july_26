@@ -101,10 +101,12 @@ def test_main_post_merges_successfully(monkeypatch):
 
     original = pd.DataFrame({
         "UniqueID": ["ID1", "ID2"],
-        "chrNum": [1, 2]
+        "chrNum": [1, 2],
+        "buildId": ["GRCH37", "GRCH37"]
     })
 
     mapped = pd.DataFrame({
+        "buildId": ["GRCH37"],
         "UniqueID": ["ID1"],
         "new_start": ["100"],
         "new_end": ["200"],

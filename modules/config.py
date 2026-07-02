@@ -17,17 +17,19 @@ GRCh37_BED = "data/CytoSure_Legacy_GRCh37_ucsc.bed"
 NCBI36_BED = "data/CytoSure_Legacy_NCBI36_ucsc.bed"
 
 #for post_parser
-MAPPED_BED_36     = "outputs/ucsc_lifted_ncbi_36.bed"       # UCSC liftOver "mapped" output
-UNMAPPED_BED_36  = "outputs/ucsc_unmapped_ncbi_36.bed"
-MAPPED_BED_37     = "outputs/ucsc_lifted_grch_37.bed"       # UCSC liftOver "mapped" output
-UNMAPPED_BED_37  = "outputs/ucsc_unmapped_grch_37.bed"     # UCSC liftOver "unmapped" output
+MAPPED_BED_36     = "outputs/ucsc_lifted_ncbi_36.bed"       # UCSC liftOver 36 "mapped" output
+UNMAPPED_BED_36  = "outputs/ucsc_unmapped_ncbi_36.bed"      # UCSC liftOver 36 "unmapped" output
+
+MAPPED_BED_37     = "outputs/ucsc_lifted_grch_37.bed"       # UCSC liftOver 37 "mapped" output
+UNMAPPED_BED_37  = "outputs/ucsc_unmapped_grch_37.bed"    # UCSC liftOver 37 "unmapped" output
+
 OUTPUT_FILE    = "outputs/merged_lifted.bed"    # where to write the final merged output
 REMOVED_VARIANTS = "outputs/unammped_rows.txt"
 ORIGINAL_ID_COL = "UniqueID"
 BUILD_36_VALUE = "NCBI36"
 BUILD_COL  = "buildId"
 
-BED_COLS = ["chrom", "start", "end", "UniqueID"]  # extend if your BED has more columns
+BED_COLS = ["chrom", "start", "end", "UniqueID"]  
 INPUT_COLS = ["chrNum", "startpos", "endpos", "sampleID", "sampleName", "arrayType", "changeType", "copyNumber", "assessment", "logRatio_raw", "copyNumber", "sample_sex", "buildId", "UniqueID"]  # extend if your BED has more columns
 INVALID_REASON  = "Removed before liftover - start coordinate greater than end coordinate"
 

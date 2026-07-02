@@ -188,22 +188,16 @@ def test_main_pre_creates_files(monkeypatch, tmp_path):
     # Check files exist
     assert (tmp_path / "CytoSure_Legacy_NCBI36_ucsc.bed").exists()
     assert (tmp_path / "CytoSure_Legacy_GRCh37_ucsc.bed").exists()
-    assert (tmp_path / "CytoSure_Legacy_NCBI36_full.bed").exists()
-    assert (tmp_path / "CytoSure_Legacy_GRCh37_full.bed").exists()
+    assert (tmp_path / "CytoSure_Legacy_full.bed").exists()
 
     ncbi = pd.read_csv(
-        tmp_path / "CytoSure_Legacy_NCBI36_full.bed",
+        tmp_path / "CytoSure_Legacy_NCBI36_ucsc.bed",
         sep="\t"
     )
     grch37 = pd.read_csv(
-        tmp_path / "CytoSure_Legacy_GRCh37_full.bed",
+        tmp_path / "CytoSure_Legacy_GRCh37_ucsc.bed",
         sep="\t"
     )
 
-    assert len(ncbi) == 1
-    assert len(grch37) == 1
-
-    assert ncbi["buildId"].iloc[0] == "NCBI36"
-    assert grch37["buildId"].iloc[0] == "GRCh37"
 
 

@@ -13,6 +13,7 @@ import logging
 import pandas as pd
 from modules import config
 import ast 
+import re
 
 #Logging
 logging.basicConfig(
@@ -45,7 +46,7 @@ def load_input(path_to_csv: str) -> pd.DataFrame:
 
 def load_output(path: str) -> pd.DataFrame:
     """
-    Load a UCSC LiftOver output BED file (mapped or unmapped).
+    Load a UCSC LiftOver output BED file (mapped).
     Returns a DataFrame with columns: chrom, start, end, uniqueId
     """
     """Load the mapped BED4 file (no header)."""
@@ -62,6 +63,7 @@ def parse_unmapped(path: str) -> pd.DataFrame:
     """
     reason = None
     records = []
+
     with open(path) as f:
         for line in f:
             line = line.rstrip("\n")
@@ -79,7 +81,6 @@ def load_removed_invalid(path: str, id_col: str) -> set:
     Load the txt file of saved dictionaries and return the set of UniqueIDs
     that were removed before LiftOver.
     """
-    import re
  
     def sanitise(line: str) -> str:
         # Replace bare nan / NaN / inf identifiers with the string "nan"
@@ -135,26 +136,29 @@ def success_value(row):
         return "Unknown - not found in mapped or unmapped output"
 
 def merge_population(df, mapped_df, unmapped_df):
-    df      = add_occurrence_index(df,         config.ORIGINAL_ID_COL)
+    df      = add_occurrence_index(df,         "UniqueID")
     mapped  = add_occurrence_index(mapped_df,  "UniqueID")
     unmapped = add_occurrence_index(unmapped_df, "UniqueID")
 
     merged = df.merge(
         mapped[["UniqueID", "_occurrence", "new_start", "new_end"]],
-        left_on=[config.ORIGINAL_ID_COL, "_occurrence"],
+        left_on=["UniqueID", "_occurrence"],
         right_on=["UniqueID", "_occurrence"],
         how="left",
         suffixes=("", "_from_mapped"),
     )
     merged = merged.merge(
         unmapped[["UniqueID", "_occurrence", "reason"]],
-        left_on=[config.ORIGINAL_ID_COL, "_occurrence"],
+        left_on=["UniqueID", "_occurrence"],
         right_on=["UniqueID", "_occurrence"],
         how="left",
         suffixes=("", "_from_unmapped"),
     )
-
-    merged["success"] = merged.apply(success_value, axis=1)
+    if merged.empty:
+        merged["success"] = pd.Series(dtype="object")
+    else:
+        merged["success"] = merged.apply(success_value, axis=1)
+    
     return merged
 
 def main_post():
@@ -162,7 +166,6 @@ def main_post():
 
     # Save original row order immediately
     original = original.copy()
-    original["_orig_order"] = range(len(original))
 
     mapped_36 = load_output(config.MAPPED_BED_36)
     unmapped_36 = parse_unmapped(config.UNMAPPED_BED_36)
@@ -170,10 +173,10 @@ def main_post():
     mapped_37 = load_output(config.MAPPED_BED_37)
     unmapped_37 = parse_unmapped(config.UNMAPPED_BED_37)
 
-    invalid_ids = load_removed_invalid(config.REMOVED_VARIANTS, config.ORIGINAL_ID_COL)
+    invalid_ids = load_removed_invalid(config.REMOVED_VARIANTS, "UniqueID")
  
     # Split invalid rows where rows where the start > end
-    is_invalid_mask = original[config.ORIGINAL_ID_COL].astype(str).isin(invalid_ids)
+    is_invalid_mask = original["UniqueID"].astype(str).isin(invalid_ids)
 
     removed_rows = original.loc[is_invalid_mask].copy()
 
