@@ -1,8 +1,14 @@
 
-from modules.post_parser import  load_input, load_output, load_removed_invalid, parse_unmapped, add_occurrence_index, main_post
+from modules.post_parser import (load_input,
+                                 load_output,
+                                 load_removed_invalid,
+                                 parse_unmapped,
+                                 add_occurrence_index,
+                                 main_post)
 import pandas as pd
 
-#test load input 
+
+# test load input
 def test_load_input_reads_tsv(tmp_path):
 
     test_file = tmp_path / "test.tsv"
@@ -25,7 +31,8 @@ def test_load_input_reads_tsv(tmp_path):
         df_expected.astype(str)
     )
 
-#test load output
+
+# Test load output
 def test_load_output(tmp_path):
     bed = tmp_path / "mapped.bed"
 
@@ -46,7 +53,8 @@ def test_load_output(tmp_path):
     assert len(df) == 2
     assert df.iloc[0]["UniqueID"] == "ID1"
 
-#test parsing unmapped file 
+
+# Test parsing unmapped file
 def test_parse_unmapped(tmp_path):
 
     unmapped = tmp_path / "unmapped.bed"
@@ -68,7 +76,8 @@ def test_parse_unmapped(tmp_path):
     assert df.iloc[1]["UniqueID"] == "ID2"
     assert df.iloc[1]["reason"] == "Partially deleted"
 
-#test load invalid lines 
+
+# Test load invalid lines
 def test_load_removed_invalid(tmp_path):
 
     invalid = tmp_path / "invalid.txt"
@@ -85,7 +94,8 @@ def test_load_removed_invalid(tmp_path):
 
     assert ids == {"ID1", "ID2"}
 
-#test adding occurance index
+
+# Test adding occurance index
 def test_add_occurrence_index():
 
     df = pd.DataFrame({
@@ -96,7 +106,8 @@ def test_add_occurrence_index():
 
     assert list(result["_occurrence"]) == [0, 1, 0, 2]
 
-#test main_post
+
+# Test main_post
 def test_main_post_merges_successfully(monkeypatch):
 
     original = pd.DataFrame({
@@ -157,5 +168,4 @@ def test_main_post_merges_successfully(monkeypatch):
 
     assert result.loc[0, "success"] == "Yes"
     assert result.loc[0, "new_start"] == "100"
-
     assert result.loc[1, "success"] == "Deleted in new"

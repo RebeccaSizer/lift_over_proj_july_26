@@ -1,15 +1,17 @@
 """
-For UCSC liftover I need a Conda env. 
+For UCSC liftover I need a Conda env.
 
 Run the following commands:
 wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
 
-chain file for GRCh36: 
-wget https://hgdownload.soe.ucsc.edu/goldenPath/hg18/liftOver/hg18ToHg38.over.chain.gz
+chain file for GRCh36:
+wget
+https://hgdownload.soe.ucsc.edu/goldenPath/hg18/liftOver/hg18ToHg38.over.chain.gz
 
 chain file for GRCh37:
-wget https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz
+wget
+https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz
 """
 
 # ------------------------------------------------------------------
@@ -30,7 +32,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-#for lifting NCBI36 to GRCh38 
+
+# For lifting NCBI36 to GRCh38
 def run_ucsc(bed_file: str, genome_build):
 
     if genome_build == 36:
@@ -48,8 +51,9 @@ def run_ucsc(bed_file: str, genome_build):
             "-minMatch=0.95"
         ]
 
-        logging.info(f"UCSC liftover command for build GRCh36 to GRCh38: {cmd}")
-    
+        logging.info(f"UCSC liftover command for build GRCh36 to GRCh38:"
+                     f"{cmd}")
+
     if genome_build == 37:
 
         lifted = config.OUTDIR / "ucsc_lifted_grch_37.bed"
@@ -64,16 +68,19 @@ def run_ucsc(bed_file: str, genome_build):
             "-bedPlus=3",
             "-minMatch=0.95"
         ]
-        
-        logging.info(f"UCSC liftover command for build GRCh37 to GRCh38: {cmd}")
+
+        logging.info(f"UCSC liftover command for build GRCh37 to GRCh38:"
+                     f"{cmd}")
 
     subprocess.run(cmd, check=True)
-    logging.info(f"Liftover complete.\nMapped file: {lifted}\nUnmapped file: {unmapped}")
+    logging.info(f"Liftover complete."
+                 "\nMapped file:"
+                 f"{lifted}\nUnmapped file: {unmapped}")
 
     return lifted, unmapped
 
 
-#test the function
-if __name__=='__main__':
+# Test the function
+if __name__ == '__main__':
     run_ucsc(config.NCBI36_BED, 36)
     run_ucsc(config.GRCh37_BED, 37)

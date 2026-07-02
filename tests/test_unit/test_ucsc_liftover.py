@@ -1,4 +1,3 @@
-from pathlib import Path
 from modules.ucsc_liftover import run_ucsc
 from modules import config
 
@@ -31,7 +30,6 @@ def test_run_ucsc_builds_correct_command_37(monkeypatch):
 
     assert lifted == config.OUTDIR / "ucsc_lifted_grch_37.bed"
     assert unmapped == config.OUTDIR / "ucsc_unmapped_grch_37.bed"
-
 
 
 def test_run_ucsc_builds_correct_command_36(monkeypatch):

@@ -1,12 +1,12 @@
 import pandas as pd
-import pytest
 from modules.pre_parser import check_start_end, load_csv, main_pre
 
-#first check the load_csv function - check the df has the correct columns
+
+# first check the load_csv function - check the df has the correct columns
 def test_correct_headings(tmp_path):
-    
+
     csv_file = tmp_path / "test.csv"
-    
+
     df = pd.DataFrame({
         "chrNum": [1],
         "startpos": [100],
@@ -33,7 +33,7 @@ def test_correct_headings(tmp_path):
         "sampleName",
         "arrayType",
         "changeType",
-        "assessment",	
+        "assessment",
         "logRatio_raw",
         "copyNumber",
         "sample_sex",
@@ -42,10 +42,11 @@ def test_correct_headings(tmp_path):
     ]
 
     print(list(df.columns))
-    
+
     assert list(df.columns) == expected_columns
 
-#check UniqueID generation
+
+# check UniqueID generation
 def test_unique_id_created(tmp_path):
 
     csv_file = tmp_path / "test.csv"
@@ -71,7 +72,8 @@ def test_unique_id_created(tmp_path):
 
     assert result.loc[0, "UniqueID"] == "ABC123_100_200"
 
-#check conversion to 0-based from 1-based
+
+# check conversion to 0-based from 1-based
 def test_bed_coordinate_conversion(tmp_path):
 
     csv_file = tmp_path / "test.csv"
@@ -97,7 +99,8 @@ def test_bed_coordinate_conversion(tmp_path):
 
     assert result.loc[0, "startpos"] == 99
 
-#check chromosome formatting
+
+# check chromosome formatting
 def test_chr_prefix_added(tmp_path):
 
     csv_file = tmp_path / "test.csv"
@@ -123,7 +126,8 @@ def test_chr_prefix_added(tmp_path):
 
     assert result.loc[0, "chrNum"] == "chr1"
 
-#check that non-valid rows are removed
+
+# check that non-valid rows are removed
 def test_check_start_end_removes_invalid_rows():
 
     df = pd.DataFrame({
@@ -136,19 +140,6 @@ def test_check_start_end_removes_invalid_rows():
     assert len(result) == 1
     assert result.iloc[0]["startpos"] == 100
 
-
-#test valid rows remain present
-def test_check_start_end_removes_invalid_rows():
-
-    df = pd.DataFrame({
-        "startpos": [100, 200, 300],
-        "endpos": [150, 200, 250]
-    })
-
-    result = check_start_end(df)
-
-    assert len(result) == 1
-    assert result.iloc[0]["startpos"] == 100
 
 def test_main_pre_creates_files(monkeypatch, tmp_path):
     # Test data
@@ -189,15 +180,3 @@ def test_main_pre_creates_files(monkeypatch, tmp_path):
     assert (tmp_path / "CytoSure_Legacy_NCBI36_ucsc.bed").exists()
     assert (tmp_path / "CytoSure_Legacy_GRCh37_ucsc.bed").exists()
     assert (tmp_path / "CytoSure_Legacy_full.bed").exists()
-
-    ncbi = pd.read_csv(
-        tmp_path / "CytoSure_Legacy_NCBI36_ucsc.bed",
-        sep="\t"
-    )
-    grch37 = pd.read_csv(
-        tmp_path / "CytoSure_Legacy_GRCh37_ucsc.bed",
-        sep="\t"
-    )
-
-
-
