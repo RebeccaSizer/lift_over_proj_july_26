@@ -10,10 +10,11 @@ ORIGINAL_BED = "data/CytoSure_Legacy_full.bed"
 #for ucsc_liftover 
 CHAIN_FILE_36 = "data/hg18ToHg38.over.chain.gz"
 CHAIN_FILE_37 = "data/hg19ToHg38.over.chain.gz"
+
 OUTDIR = Path("outputs")
 OUTDIR.mkdir(exist_ok=True)
 
-GRCh37_BED = "data/CytoSure_Legacy_GRCh37_ucsc.bed"
+GRCh37_BED = "data/CytoSure_Legacy_GRCh37_ucsc.bed" 
 NCBI36_BED = "data/CytoSure_Legacy_NCBI36_ucsc.bed"
 
 #for post_parser
