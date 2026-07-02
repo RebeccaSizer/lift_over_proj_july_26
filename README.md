@@ -82,7 +82,7 @@ liftover/
  
 ## Configuration
  
-All file paths and parameters are set in `config.py`. Edit this file before running.
+All file paths and parameters are set in `config.py`. Edit the paths listed below before running.
  
 ```python
 # Input
@@ -91,36 +91,25 @@ ORIGINAL_CSV    = "data/[your input file]"
 #for ucsc_liftover 
 CHAIN_FILE_36 = "data/[your NCBI36 chain file]"
 CHAIN_FILE_37 = "data/[your GRCh37 chain file]"
-
-GRCh37_BED = "data/CytoSure_Legacy_GRCh37_ucsc.bed"
-NCBI36_BED = "data/CytoSure_Legacy_GRCh37_ucsc.bed"
- 
-# LiftOver outputs — NCBI36
-MAPPED_BED_36   = "data/output/mapped_36.bed"
-UNMAPPED_BED_36 = "data/output/unmapped_36.bed"
-
-MAPPED_BED_37   = "data/output/mapped_37.bed"
-UNMAPPED_BED_37 = "data/output/unmapped_37.bed"
- 
-# Pre-filtered invalid rows
-REMOVED_VARIANTS = "data/output/removed_invalid.txt"
-
-# Final output
-OUTPUT_FILE     = "data/output/liftover_results.tsv"
 ```
  
 ---
  
 ## Usage
- 
-Run each module in order:
+
+Run:
+```bash 
+python main.py
+```
+
+Alternatively, run each module in order:
  
 ### Step 1 — Pre-parser
  
 Validates the input file, filters rows where start > end, and splits valid rows into GRCh37 and NCBI36 BED files ready for liftover.
  
 ```bash
-python -m modules.preparser
+python -m modules.pre_parser
 ```
  
 Outputs:
@@ -186,7 +175,6 @@ The output file (`liftover_results.tsv`) contains all original columns plus thre
 | `Split in new` | Segment spans a structural difference between builds |
 | `Partially deleted in new` | Part of the segment is deleted in GRCh38 |
 | `Removed before liftover - start coordinate greater than end coordinate` | Invalid row filtered before liftover |
-| `Unknown - not found in mapped or unmapped output` | Row not accounted for — investigate |
  
 ---
  
@@ -202,7 +190,6 @@ A row count mismatch warning should always be investigated before the output is 
  
 - **Split segments:** UCSC LiftOver may produce multiple output rows for a single input row when a segment spans a structural difference between builds. [Describe how your pipeline currently handles this — flags it, picks one row, etc.]
 - **UniqueID duplication:** UniqueID values are not guaranteed to be unique in the input file. The pipeline handles this using occurrence-based positional matching rather than a simple ID merge. Row order within the mapped and unmapped files must be preserved for this to work correctly — do not sort these files.
-- **NCBI36 coverage:** [Add any notes about gaps in the hg18ToHg38 chain file coverage if relevant.]
 ---
  
 ## Development
@@ -258,24 +245,23 @@ System testing consisted of:
 - Confirming that original row ordering was preserved.
 - Manually validating a subset of lifted coordinates against the UCSC LiftOver web application (see table below).
 
-```bash 
-          Variant         |    Liftover UCSC pipeline    |   Online UCSC liftover    | Assembly | Correct? 
------------------------------------------------------------------------------------------------------------
-chr23:48202303-48703238   |        Deleted in new        |      Deleted in new       |  NCBI36  |   Y
-chr19:4465048-4672880     |     chr19:4514035-4721868    |   chr19:4514035-4721868   |  NCBI36  |   Y
-chr6:32071799-32116476    |     chr6:31996043-32040720   |   chr6:31996043-32040720  |  NCBI36  |   Y
-chr11:118307081-118308484 |   chr11:118436366-118437769  | chr11:118436366-118437769 |  GRCh37  |   Y
-chr16:32573812-33298192   | 	chr16:32562491-33495725  | 	chr16:32562491-33495725  |  GRCh37  |   Y
-chr17:18874074-19107073   |  	chr17:18970761-19203760  | 	chr17:18970761-19203760  |  GRCh37  |   Y
-chr15:28680970-28726651   |     chr15:28435824-28481505  |  chr15:28435824-28481505  |  GRCh37  |   Y
-chr23:809124-907850       |        Deleted in new        |      Deleted in new       |  GRCh37  |   Y
-chr8:7113655-7881316      |   Partially deleted in new   | Partially deleted in new  |  GRCh37  |   Y
-chr15:20686202-22746289   |         Split in new         |       Split in new        |  GRCh37  |   Y
-chr10:48965641-49069423   |  	chr10:47566716-47672101  | 	chr10:47566716-47672101  |  GRCh37  |   Y
-chr17:19077812-19107073   |  	chr17:19174499-19203760  | 	chr17:19174499-19203760  |  GRCh37  |   Y
-chr4:69718257-70667852    |  	chr4:68852539-69802134   | 	chr4:68852539-69802134   |  GRCh37  |   Y
-chr24:27006932-27021661   |        Deleted in new        |      Deleted in new       |  GRCh37  |   Y
-```
+| Variant | Liftover UCSC pipeline | Online UCSC liftover | Assembly | Correct? |
+|----|----|---|----|----|
+| chr23:48202303-48703238 |  Deleted in new | Deleted in new | NCBI36 | Y |
+| chr19:4465048-4672880 | chr19:4514035-4721868 | chr19:4514035-4721868 | NCBI36  | Y |
+| chr6:32071799-32116476 | chr6:31996043-32040720 | chr6:31996043-32040720 | NCBI36 | Y |
+| chr11:118307081-118308484 | chr11:118436366-118437769 | chr11:118436366-118437769 | GRCh37  | Y |
+| chr16:32573812-33298192| chr16:32562491-33495725 | chr16:32562491-33495725  | GRCh37  | Y |
+| chr17:18874074-19107073 | chr17:18970761-19203760 | chr17:18970761-19203760  | GRCh37  | Y |
+| chr15:28680970-28726651 | chr15:28435824-28481505 | chr15:28435824-28481505  | GRCh37  | Y |
+| chr23:809124-907850  | Deleted in new  | Deleted in new |  GRCh37 | Y |
+| chr8:7113655-7881316 | Partially deleted in new | Partially deleted in new  | GRCh37  | Y |
+| chr15:20686202-22746289 | Split in new | Split in new | GRCh37 | Y |
+| chr10:48965641-49069423 | chr10:47566716-47672101 | chr10:47566716-47672101 | GRCh37  | Y |
+| chr17:19077812-19107073 | chr17:19174499-19203760 | chr17:19174499-19203760 | GRCh37  | Y |
+| chr4:69718257-70667852 | chr4:68852539-69802134 | chr4:68852539-69802134 | GRCh37 | Y |
+| chr24:27006932-27021661 | Deleted in new | Deleted in new | GRCh37 | Y |
+
 
 ### Code style
    
