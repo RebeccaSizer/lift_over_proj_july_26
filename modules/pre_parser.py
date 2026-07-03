@@ -31,8 +31,8 @@ def load_csv(path_to_csv):
 
         df = pd.read_csv(path_to_csv)
         logging.info(
-            f"Loading file: {path_to_csv}"
-            "with {len(df)} rows and {len(df.columns)} columns"
+            f"Loading file: {path_to_csv} "
+            f"with {len(df)} rows and {len(df.columns)} columns"
         )
 
         # Reorder the columns so that the chr,
@@ -56,12 +56,8 @@ def load_csv(path_to_csv):
             + df_bed["endpos"].astype(str).str.strip()
         )
 
-        # Alter the start by one pos as bed files
-        # are 0-based but regions are 1-based
-        df_bed["startpos"] = df_bed["startpos"] - 1
-
         # Convert chr numbers (1 to chr1)
-        df_bed['chrNum'] = 'chr' + df['chrNum'].astype(str)
+        df_bed['chrNum'] = 'chr' + df_bed['chrNum'].astype(str)
 
         return df_bed
 
@@ -69,6 +65,14 @@ def load_csv(path_to_csv):
         logging.error(f"Error loading file: {path_to_csv}. Error: {e}")
         raise
 
+
+def change_start_to_0_based(df_bed):
+
+    # Alter the start by one pos as bed files
+    # are 0-based but regions are 1-based
+    df_bed["startpos"] = df_bed["startpos"] - 1
+
+    return df_bed
 
 def check_start_end(df):
 
@@ -117,6 +121,7 @@ def main_pre():
     # Split df by build
     df_NCBI36_bed_ucsc = df_valid_for_ucsc[
         df_valid_for_ucsc["buildId"] == "NCBI36"]
+    
     df_GRCh37_bed_ucsc = df_valid_for_ucsc[
         df_valid_for_ucsc["buildId"] == "GRCh37"]
 
