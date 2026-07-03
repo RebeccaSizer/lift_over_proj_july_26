@@ -1,5 +1,5 @@
 ##### 25.3 Version Control for Bioinformatics Projects using Git V13
-## Code review of <insert script> <insert version> ##
+## Code review of Liftover version 1.0.0 ##
 ### <Date>
 #### <Reviewer>
 
