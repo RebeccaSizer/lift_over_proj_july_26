@@ -15,6 +15,9 @@ import pandas as pd
 from modules import config
 import ast
 import re
+import os
+
+INVALID_REASON  = "Removed before liftover - start coordinate greater than end coordinate"
 
 # Logging
 logging.basicConfig(
@@ -175,18 +178,18 @@ def merge_population(df, mapped_df, unmapped_df):
 
 
 def main_post():
-    original = load_input(config.ORIGINAL_BED)
+    original = load_input(os.path.join(config.OUTDIR_BED, config.ORIGINAL_BED))
 
     # Save original row order immediately
     original = original.copy()
 
-    mapped_36 = load_output(config.MAPPED_BED_36)
-    unmapped_36 = parse_unmapped(config.UNMAPPED_BED_36)
+    mapped_36 = load_output(os.path.join(config.OUTDIR, config.MAPPED_BED_36))
+    unmapped_36 = parse_unmapped(os.path.join(config.OUTDIR, config.UNMAPPED_BED_36))
 
-    mapped_37 = load_output(config.MAPPED_BED_37)
-    unmapped_37 = parse_unmapped(config.UNMAPPED_BED_37)
+    mapped_37 = load_output(os.path.join(config.OUTDIR, config.MAPPED_BED_37))
+    unmapped_37 = parse_unmapped(os.path.join(config.OUTDIR, config.UNMAPPED_BED_37))
 
-    invalid_ids = load_removed_invalid(config.REMOVED_VARIANTS, "UniqueID")
+    invalid_ids = load_removed_invalid(os.path.join(config.OUTDIR, config.REMOVED_VARIANTS), "UniqueID")
 
     # Split invalid rows where rows where the start > end
     is_invalid_mask = original["UniqueID"].astype(str).isin(invalid_ids)
@@ -196,7 +199,7 @@ def main_post():
     # Split valid rowa into bui;d
     valid = original.loc[~is_invalid_mask].copy()
 
-    is_36_mask = valid[config.BUILD_COL] == config.BUILD_36_VALUE
+    is_36_mask = valid["buildId"] == "NCBI36"
 
     sent_36 = valid.loc[is_36_mask].copy()
     sent_37 = valid.loc[~is_36_mask].copy()   # everything else is GRCh37
@@ -214,7 +217,7 @@ def main_post():
     # and their "success" value is the fixed invalid reason
     removed_rows["new_start"] = pd.NA
     removed_rows["new_end"] = pd.NA
-    removed_rows["success"] = config.INVALID_REASON
+    removed_rows["success"] = INVALID_REASON
 
     # Combine the two populations back into one DataFrame.
     # Keep only the columns we actually want in the final output.
@@ -230,9 +233,9 @@ def main_post():
         columns={"index": "_occurrence"})
 
     final_df = final_df.merge(
-        original_with_idx[[config.ORIGINAL_ID_COL, "_occurrence"]]
-        .drop_duplicates(subset=config.ORIGINAL_ID_COL, keep="first"),
-        on=config.ORIGINAL_ID_COL,
+        original_with_idx[["UniqueID", "_occurrence"]]
+        .drop_duplicates(subset="UniqueID", keep="first"),
+        on="UniqueID",
         how="left"
     )
 
@@ -245,7 +248,7 @@ def main_post():
     n_orig = len(original)
     n_final = len(final_df)
     n_success = (final_df["success"] == "Yes").sum()
-    n_invalid = (final_df["success"] == config.INVALID_REASON).sum()
+    n_invalid = (final_df["success"] == INVALID_REASON).sum()
     n_other_fail = n_final - n_success - n_invalid
 
     logging.info(f"Original rows:        {n_orig}")
@@ -261,12 +264,12 @@ def main_post():
         logging.info("\nFailure reason breakdown (liftover failures only):")
         logging.info(final_df.loc[
             (final_df["success"] != "Yes") &
-            (final_df["success"] != config.INVALID_REASON),
+            (final_df["success"] != INVALID_REASON),
             "success"
         ].value_counts())
 
-    final_df.to_csv(config.OUTPUT_FILE, sep="\t", index=False)
-    logging.info(f"\nWritten to {config.OUTPUT_FILE}")
+    final_df.to_csv(os.path.join(config.OUTDIR, config.OUTPUT_FILE), sep="\t", index=False)
+    logging.info(f"\nWritten to {os.path.join(config.OUTDIR, config.OUTPUT_FILE)}")
 
 
 if __name__ == "__main__":

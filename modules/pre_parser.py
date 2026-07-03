@@ -3,7 +3,6 @@ import pandas as pd
 import os
 from modules import config
 
-output_dir = "/data/dev/beckys/beckys/liftover/data/"
 
 # Set up logging
 # Logging
@@ -76,7 +75,7 @@ def check_start_end(df):
     valid_indicies = []
 
     # Check that the start and end positions are correct
-    with open('outputs/unammped_rows.txt', 'w') as f:
+    with open(os.path.join(config.OUTDIR, config.REMOVED_VARIANTS), 'w') as f:
         f.write("Rows with start position greater than"
                 "or equal to end position:\n")
 
@@ -123,14 +122,14 @@ def main_pre():
 
     # Save the two dataframes  as bed files for liftover with tools (4 cols)
     df_NCBI36_bed_ucsc[["chrNum", "startpos", "endpos", "UniqueID"]].to_csv(
-        os.path.join(output_dir, "CytoSure_Legacy_NCBI36_ucsc.bed"),
+        os.path.join(config.OUTDIR_BED, config.NCBI36_BED),
         sep="\t",
         header=False,
         index=False
     )
 
     df_GRCh37_bed_ucsc[["chrNum", "startpos", "endpos", "UniqueID"]].to_csv(
-        os.path.join(output_dir, "CytoSure_Legacy_GRCh37_ucsc.bed"),
+        os.path.join(config.OUTDIR_BED, config.GRCh37_BED),
         sep="\t",
         header=False,
         index=False
@@ -138,7 +137,7 @@ def main_pre():
 
     # Save the two dataframes  as bed files for merging with outputs
     df_bed_full.to_csv(
-        os.path.join(output_dir, "CytoSure_Legacy_full.bed"),
+        os.path.join(config.OUTDIR_BED, config.ORIGINAL_BED),
         sep="\t",
         header=True,
         index=False

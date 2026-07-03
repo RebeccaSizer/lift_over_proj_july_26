@@ -38,8 +38,8 @@ def run_ucsc(bed_file: str, genome_build):
 
     if genome_build == 36:
 
-        lifted = config.OUTDIR / "ucsc_lifted_ncbi_36.bed"
-        unmapped = config.OUTDIR / "ucsc_unmapped_ncbi_36.bed"
+        lifted = config.OUTDIR / config.MAPPED_BED_36
+        unmapped = config.OUTDIR / config.UNMAPPED_BED_36
 
         cmd = [
             "liftOver",
@@ -48,7 +48,7 @@ def run_ucsc(bed_file: str, genome_build):
             str(lifted),
             str(unmapped),
             "-bedPlus=3",
-            "-minMatch=0.95"
+            "-minMatch=0.8"
         ]
 
         logging.info(f"UCSC liftover command for build GRCh36 to GRCh38:"
@@ -56,8 +56,8 @@ def run_ucsc(bed_file: str, genome_build):
 
     if genome_build == 37:
 
-        lifted = config.OUTDIR / "ucsc_lifted_grch_37.bed"
-        unmapped = config.OUTDIR / "ucsc_unmapped_grch_37.bed"
+        lifted = config.OUTDIR / config.MAPPED_BED_37
+        unmapped = config.OUTDIR / config.UNMAPPED_BED_37
 
         cmd = [
             "liftOver",
@@ -66,7 +66,7 @@ def run_ucsc(bed_file: str, genome_build):
             str(lifted),
             str(unmapped),
             "-bedPlus=3",
-            "-minMatch=0.95"
+            "-minMatch=0.8"
         ]
 
         logging.info(f"UCSC liftover command for build GRCh37 to GRCh38:"

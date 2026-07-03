@@ -1,38 +1,48 @@
 # ------------------------------------------------------------------
 # CONFIG
-# Make a data/ folder
-# Make a output/ folder 
 # ------------------------------------------------------------------
 from pathlib import Path
 
-#for pre_parser
-ORIGINAL_CSV = "/data/dev/beckys/beckys/liftover/data/CytoSure_Legacy_Data_Import(in).csv" #EDIT BEFORE USE 
-ORIGINAL_BED = "data/CytoSure_Legacy_full.bed"
+##################
+# For pre_parser #
+##################
 
-#for ucsc_liftover 
+# Set the path to the CSV file. 
+ORIGINAL_CSV = "/data/dev/beckys/beckys/liftover/data/CytoSure_Legacy_Data_Import(in).csv" #EDIT BEFORE USE
+
+#create a data directory if it doesn't already exist for the bed files to go into. 
+OUTDIR_BED = Path("data")
+OUTDIR_BED.mkdir(exist_ok=True)
+
+# Output full CSV BED files 
+ORIGINAL_BED = "CytoSure_Legacy_full.bed"
+
+# Output split CSV by genome build for UCSC liftover
+GRCh37_BED = "CytoSure_Legacy_GRCh37_ucsc.bed" 
+NCBI36_BED = "CytoSure_Legacy_NCBI36_ucsc.bed"
+
+#####################
+# For ucsc_liftover #
+#####################
+
+# paths to chain files for liftover 
 CHAIN_FILE_36 = "data/hg18ToHg38.over.chain.gz" #EDIT BEFORE USE
 CHAIN_FILE_37 = "data/hg19ToHg38.over.chain.gz" #EDIT BEFORE USE
 
+# Set path for output of files 
 OUTDIR = Path("outputs")
 OUTDIR.mkdir(exist_ok=True)
 
-GRCh37_BED = "data/CytoSure_Legacy_GRCh37_ucsc.bed" 
-NCBI36_BED = "data/CytoSure_Legacy_NCBI36_ucsc.bed"
+# Set names for the liftover bed files (output from UCSC liftover)
+MAPPED_BED_36     = "ucsc_lifted_ncbi_36_80.bed"       
+UNMAPPED_BED_36  = "ucsc_unmapped_ncbi_36_80.bed"      
 
-#for post_parser
-MAPPED_BED_36     = "outputs/ucsc_lifted_ncbi_36.bed"       
-UNMAPPED_BED_36  = "outputs/ucsc_unmapped_ncbi_36.bed"      
+MAPPED_BED_37     = "ucsc_lifted_grch_37_80.bed"       
+UNMAPPED_BED_37  = "ucsc_unmapped_grch_37_80.bed"    
 
-MAPPED_BED_37     = "outputs/ucsc_lifted_grch_37.bed"       
-UNMAPPED_BED_37  = "outputs/ucsc_unmapped_grch_37.bed"    
+###################
+# For post_parser #
+###################
 
-OUTPUT_FILE    = "outputs/merged_lifted.csv"    
-REMOVED_VARIANTS = "outputs/unammped_rows.txt"
-ORIGINAL_ID_COL = "UniqueID"
-BUILD_36_VALUE = "NCBI36"
-BUILD_COL  = "buildId"
-
-BED_COLS = ["chrom", "start", "end", "UniqueID"]  
-INPUT_COLS = ["chrNum", "startpos", "endpos", "sampleID", "sampleName", "arrayType", "changeType", "copyNumber", "assessment", "logRatio_raw", "copyNumber", "sample_sex", "buildId", "UniqueID"]  # extend if your BED has more columns
-INVALID_REASON  = "Removed before liftover - start coordinate greater than end coordinate"
-
+OUTPUT_FILE    = "merged_lifted.csv"    
+REMOVED_VARIANTS = "unmapped_rows.txt" #variants that are removed due to start coord > end coord
