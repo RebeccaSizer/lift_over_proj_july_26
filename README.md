@@ -247,20 +247,20 @@ System testing consisted of:
 
 | Variant | Liftover UCSC pipeline | Online UCSC liftover | Assembly | Correct? |
 |----|----|---|----|----|
-| chr23:48202303-48703238 |  Deleted in new | Deleted in new | NCBI36 | Y |
-| chr19:4465048-4672880 | chr19:4514035-4721868 | chr19:4514035-4721868 | NCBI36  | Y |
-| chr6:32071799-32116476 | chr6:31996043-32040720 | chr6:31996043-32040720 | NCBI36 | Y |
-| chr11:118307081-118308484 | chr11:118436366-118437769 | chr11:118436366-118437769 | GRCh37  | Y |
-| chr16:32573812-33298192| chr16:32562491-33495725 | chr16:32562491-33495725  | GRCh37  | Y |
-| chr17:18874074-19107073 | chr17:18970761-19203760 | chr17:18970761-19203760  | GRCh37  | Y |
-| chr15:28680970-28726651 | chr15:28435824-28481505 | chr15:28435824-28481505  | GRCh37  | Y |
-| chr23:809124-907850  | Deleted in new  | Deleted in new |  GRCh37 | Y |
-| chr8:7113655-7881316 | Partially deleted in new | Partially deleted in new  | GRCh37  | Y |
-| chr15:20686202-22746289 | Split in new | Split in new | GRCh37 | Y |
-| chr10:48965641-49069423 | chr10:47566716-47672101 | chr10:47566716-47672101 | GRCh37  | Y |
-| chr17:19077812-19107073 | chr17:19174499-19203760 | chr17:19174499-19203760 | GRCh37  | Y |
-| chr4:69718257-70667852 | chr4:68852539-69802134 | chr4:68852539-69802134 | GRCh37 | Y |
-| chr24:27006932-27021661 | Deleted in new | Deleted in new | GRCh37 | Y |
+| chr23:48202304-48703238 |  Deleted in new | Deleted in new | NCBI36 | Y |
+| chr19:4465048-4672880 | chr19:4514036-4721868 | chr19:4514036-4721868 | NCBI36  | Y |
+| chr6:32071800-32116476 | chr6:31996044-32040720 | chr6:31996044-32040720 | NCBI36 | Y |
+| chr11:118307082-118308484 | chr11:118436367-118437769 | chr11:118436367-118437769 | GRCh37  | Y |
+| chr16:32573813-33298192| chr16:32562492-33495725 | chr16:32562492-33495725  | GRCh37  | Y |
+| chr17:18874075-19107073 | chr17:18970762-19203760 | chr17:18970762-19203760  | GRCh37  | Y |
+| chr15:28680971-28726651 | chr15:28435825-28481505 | chr15:28435825-28481505  | GRCh37  | Y |
+| chr23:809125-907850  | Deleted in new  | Deleted in new |  GRCh37 | Y |
+| chr8:7113656-7881316 | chr8:7256134-8023794 | chr8:7256134-8023794  | GRCh37  | Y |
+| chr15:20686203-22746289 | Split in new | Split in new | GRCh37 | Y |
+| chr10:48965642-49069423 | chr10:47566717-47672101 | chr10:47566717-47672101 | GRCh37  | Y |
+| chr17:19077813-19107073 | chr17:19174500-19203760 | chr17:19174500-19203760 | GRCh37  | Y |
+| chr4:69718258-70667852 | chr4:68852540-69802134 | chr4:68852540-69802134 | GRCh37 | Y |
+| chr24:27006933-27021661 | Deleted in new | Deleted in new | GRCh37 | Y |
 
 
 ### Code style
@@ -289,6 +289,14 @@ The following acceptance criteria have been met.
 | Manual validation completed against UCSC LiftOver | ✅ |
 | Code style checked using flake8 | ✅ |
 ---
+
+## Performance Criteria
+
+The liftover pipeline should meet the following performance criteria:
+
+- **Accuracy:** >95% of genomic coordinates should be mapped correctly when validated against reference data.
+- **Repeatability:** Running the pipeline multiple times on the same input should produce identical results.
+- **Reproducibility:** The pipeline should generate consistent results across different environments and systems when using the same input data and software versions.
 
 ## Authors
  
