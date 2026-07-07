@@ -54,7 +54,7 @@ def run_ucsc(bed_file: str, genome_build):
             str(lifted),
             str(unmapped),
             "-bedPlus=3",
-            "-minMatch=0.8"
+            "-minMatch=0.80"
         ]
 
         logging.info(f"UCSC liftover command for build GRCh36 to GRCh38:"
@@ -72,7 +72,7 @@ def run_ucsc(bed_file: str, genome_build):
             str(lifted),
             str(unmapped),
             "-bedPlus=3",
-            "-minMatch=0.8"
+            "-minMatch=0.80"
         ]
 
         logging.info(f"UCSC liftover command for build GRCh37 to GRCh38:"

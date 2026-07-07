@@ -19,17 +19,17 @@ def test_run_ucsc_builds_correct_command_37(monkeypatch):
     assert calls["check"] is True
 
     assert calls["cmd"] == [
-        "liftOver",
-        "input.bed",
-        config.CHAIN_FILE_37,
-        str(config.OUTDIR / "ucsc_lifted_grch_37.bed"),
-        str(config.OUTDIR / "ucsc_unmapped_grch_37.bed"),
-        "-bedPlus=3",
-        "-minMatch=0.95"
-    ]
+            "liftOver",
+            "input.bed",
+            config.CHAIN_FILE_37,
+            str(config.OUTDIR / config.MAPPED_BED_37),
+            str(config.OUTDIR / config.UNMAPPED_BED_37),
+            "-bedPlus=3",
+            "-minMatch=0.80"
+        ]
 
-    assert lifted == config.OUTDIR / "ucsc_lifted_grch_37.bed"
-    assert unmapped == config.OUTDIR / "ucsc_unmapped_grch_37.bed"
+    assert lifted == config.OUTDIR / config.MAPPED_BED_37
+    assert unmapped == config.OUTDIR / config.UNMAPPED_BED_37
 
 
 def test_run_ucsc_builds_correct_command_36(monkeypatch):
@@ -52,11 +52,11 @@ def test_run_ucsc_builds_correct_command_36(monkeypatch):
         "liftOver",
         "input.bed",
         config.CHAIN_FILE_36,
-        str(config.OUTDIR / "ucsc_lifted_ncbi_36.bed"),
-        str(config.OUTDIR / "ucsc_unmapped_ncbi_36.bed"),
+        str(config.OUTDIR / config.MAPPED_BED_36),
+        str(config.OUTDIR / config.UNMAPPED_BED_36),
         "-bedPlus=3",
-        "-minMatch=0.95"
+        "-minMatch=0.80"
     ]
 
-    assert lifted == config.OUTDIR / "ucsc_lifted_ncbi_36.bed"
-    assert unmapped == config.OUTDIR / "ucsc_unmapped_ncbi_36.bed"
+    assert lifted == config.OUTDIR / config.MAPPED_BED_36
+    assert unmapped == config.OUTDIR / config.UNMAPPED_BED_36

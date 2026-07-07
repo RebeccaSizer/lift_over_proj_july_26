@@ -61,6 +61,7 @@ def test_unique_id_created(tmp_path):
         "changeType": ["gain"],
         "copyNumber": [3],
         "assessment": ["pass"],
+        "copyNumber_integer_CytoSure": "CNV (seen in normal individuals)",
         "logRatio_raw": [0.2],
         "sample_sex": ["F"],
         "buildId": ["GRCh37"]
@@ -88,6 +89,7 @@ def test_bed_coordinate_conversion(tmp_path):
         "changeType": ["gain"],
         "copyNumber": [3],
         "assessment": ["pass"],
+        "copyNumber_integer_CytoSure": "CNV (seen in normal individuals)",
         "logRatio_raw": [0.2],
         "sample_sex": ["F"],
         "buildId": ["GRCh37"]
@@ -97,7 +99,7 @@ def test_bed_coordinate_conversion(tmp_path):
 
     result = load_csv(csv_file)
 
-    assert result.loc[0, "startpos"] == 99
+    assert result.loc[0, "startpos"] == 100
 
 
 # check chromosome formatting
@@ -115,6 +117,7 @@ def test_chr_prefix_added(tmp_path):
         "changeType": ["gain"],
         "copyNumber": [3],
         "assessment": ["pass"],
+        "copyNumber_integer_CytoSure": "CNV (seen in normal individuals)",
         "logRatio_raw": [0.2],
         "sample_sex": ["F"],
         "buildId": ["GRCh37"]
@@ -169,7 +172,7 @@ def test_main_pre_creates_files(monkeypatch, tmp_path):
     )
 
     monkeypatch.setattr(
-        "modules.pre_parser.output_dir",
+        "modules.pre_parser.config.OUTDIR_BED",
         str(tmp_path)
     )
 

@@ -121,12 +121,12 @@ def main_pre():
 
     # Split df by build
     df_NCBI36_bed_ucsc = df_valid_for_ucsc[
-        df_valid_for_ucsc["buildId"] == "NCBI36"]
+        df_valid_for_ucsc["buildId"] == "NCBI36"].copy()
     
     df_NCBI36_bed_ucsc["startpos"] = df_NCBI36_bed_ucsc["startpos"] - 1 # Adjust by one to make it 0-based 
     
     df_GRCh37_bed_ucsc = df_valid_for_ucsc[
-        df_valid_for_ucsc["buildId"] == "GRCh37"]
+        df_valid_for_ucsc["buildId"] == "GRCh37"].copy()
 
     df_GRCh37_bed_ucsc["startpos"] = df_GRCh37_bed_ucsc["startpos"] - 1 # Adjust by one to make it 0-based 
 

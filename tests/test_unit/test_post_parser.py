@@ -167,5 +167,5 @@ def test_main_post_merges_successfully(monkeypatch):
     assert len(result) == 2
 
     assert result.loc[0, "success"] == "Yes"
-    assert result.loc[0, "new_start"] == "100"
+    assert result.loc[0, "new_start"] == 101 #add one as one based
     assert result.loc[1, "success"] == "Deleted in new"
