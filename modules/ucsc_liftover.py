@@ -22,6 +22,8 @@ import subprocess
 from modules import config
 import logging
 
+
+# Set up logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -33,9 +35,13 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-# For lifting NCBI36 to GRCh38
+# For lifting NCBI36 or GRCH37 to GRCh38
 def run_ucsc(bed_file: str, genome_build):
-
+    """
+    This function takes a BED4 file and the genome bnuild (int of 36  or 37)
+    and builds and runs the UCSC liftover tool command. 
+    This function outputs a file of mapped and unmapped coordinates
+    """
     if genome_build == 36:
 
         lifted = config.OUTDIR / config.MAPPED_BED_36

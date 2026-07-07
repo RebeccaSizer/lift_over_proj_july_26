@@ -8,18 +8,18 @@ Adds three columns to the original BED:
 
 Assumes all three files share a common unique ID column
 (e.g. the BED 'UniqueID' field, column 4).
-Adjust ID_COL below if your ID sits in a different column.
 """
-import logging
-import pandas as pd
-from modules import config
 import ast
-import re
+import logging
 import os
+import pandas as pd
+import re
+
+from modules import config
 
 INVALID_REASON  = "Removed before liftover - start coordinate greater than end coordinate"
 
-# Logging
+# Set up logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -34,18 +34,13 @@ logger = logging.getLogger(__name__)
 def load_input(path_to_csv: str) -> pd.DataFrame:
 
     """
-    This function loads a CSV file into a pandas DataFrame,
-    reorders the columns to ensure that chromosome,
-    start, and end coordinates are at the beginning,
-    creates a unique identifier for each sample, adjusts
-    the start position for BED file compatibility,
-    and converts chromosome numbers to the appropriate format.
+    This function loads a CSV file into a pandas DataFrame.
     """
     try:
 
         df = pd.read_csv(path_to_csv, sep="\t", dtype=str)
         logging.info(f"Loading file: {path_to_csv}"
-                     f"with {len(df)} rows and {len(df.columns)} columns")
+                     f" with {len(df)} rows and {len(df.columns)} columns")
 
         return df
 
@@ -56,10 +51,10 @@ def load_input(path_to_csv: str) -> pd.DataFrame:
 
 def load_output(path: str) -> pd.DataFrame:
     """
-    Load a UCSC LiftOver output BED file (mapped).
+    Load a UCSC LiftOver output BED4 file (mapped).
     Returns a DataFrame with columns: chrom, start, end, uniqueId
-    """
-    """Load the mapped BED4 file (no header)."""
+    Load the mapped BED4 file (no header)."""
+    
     return pd.read_csv(
         path, sep="\t", header=None, dtype=str,
         names=["new_chrom", "new_start", "new_end", "UniqueID"]
@@ -143,6 +138,10 @@ def add_occurrence_index(df: pd.DataFrame, id_col: str) -> pd.DataFrame:
 
 
 def success_value(row):
+    """
+    This function maps the success value (yes, deleted in new,
+    partially deleted in new, split in new), to the CNV.
+    """
     if pd.notna(row["new_start"]) and pd.notna(row["new_end"]):
         return "Yes"
     if pd.notna(row["reason"]):
@@ -151,6 +150,11 @@ def success_value(row):
 
 
 def merge_population(df, mapped_df, unmapped_df):
+    """
+    This function adds an occurance index to control for 
+    duplicates within the csv file. 
+    """
+
     df = add_occurrence_index(df,         "UniqueID")
     mapped = add_occurrence_index(mapped_df,  "UniqueID")
     unmapped = add_occurrence_index(unmapped_df, "UniqueID")
@@ -176,6 +180,13 @@ def merge_population(df, mapped_df, unmapped_df):
 
     return merged
 
+def change_0_based_to_one_based(df):
+    """
+    This function adjusts the start coordinates to be 
+    1-based from 0-based used in the bed function.
+    """
+
+
 
 def main_post():
     original = load_input(os.path.join(config.OUTDIR_BED, config.ORIGINAL_BED))
@@ -196,7 +207,7 @@ def main_post():
 
     removed_rows = original.loc[is_invalid_mask].copy()
 
-    # Split valid rowa into bui;d
+    # Split valid rows into build
     valid = original.loc[~is_invalid_mask].copy()
 
     is_36_mask = valid["buildId"] == "NCBI36"
@@ -244,10 +255,28 @@ def main_post():
                 .drop(columns=["_occurrence"])
                 .reset_index(drop=True))
 
+    # Change coordinates back to 1-based from 0-based 
+  
+    final_df["new_start"] = (
+        pd.to_numeric(final_df["new_start"], errors="coerce")
+        .add(1)
+        .astype("Int64")
+    )
+
     # Sanity check
+    ncbi36_df = final_df[
+        final_df["buildId"] == "NCBI36"]
+
+    grch37_df = final_df[
+            final_df["buildId"] == "GRCh37"]
+    
     n_orig = len(original)
     n_final = len(final_df)
+    n_ncbi36 = len(ncbi36_df)
+    n_grch37 = len(grch37_df)
     n_success = (final_df["success"] == "Yes").sum()
+    n_success_ncbi36 = (ncbi36_df["success"] == "Yes").sum()
+    n_success_grch37 = (grch37_df["success"] == "Yes").sum()
     n_invalid = (final_df["success"] == INVALID_REASON).sum()
     n_other_fail = n_final - n_success - n_invalid
 
@@ -256,7 +285,9 @@ def main_post():
     if n_orig != n_final:
         logging.warning("WARNING: row count mismatch"
                         "— investigate before trusting results.")
-    logging.info(f"Successfully lifted:  {n_success}")
+    logging.info(f"Successfully lifted total:  {n_success}")
+    logging.info(f"Successfully lifted NCBI36:  {n_success_ncbi36} / {n_ncbi36}")
+    logging.info(f"Successfully lifted GRCh37:  {n_success_grch37} / {n_grch37}")
     logging.info(f"Removed pre-liftover (start > end):"
                  f"{n_invalid}  (expected 12)")
     logging.info(f"Failed during liftover: {n_other_fail}")
