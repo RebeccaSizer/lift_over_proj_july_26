@@ -186,6 +186,19 @@ def change_0_based_to_one_based(df):
     1-based from 0-based used in the bed function.
     """
 
+def post_unsuccessful_for_review(df):
+
+    df_unsuccessful = df[df["success"] != "Yes"]
+    df_unsuccessful.to_csv(
+        os.path.join(config.OUTDIR, config.UNSUCCESSFUL),
+        sep="\t",
+        header=True,
+        index=False
+    )
+
+    logging.info(f"Variants that did not map successfully are saved to: {os.path.join(config.OUTDIR, config.UNSUCCESSFUL)}")
+
+    return df_unsuccessful
 
 
 def main_post():
@@ -301,6 +314,10 @@ def main_post():
 
     final_df.to_csv(os.path.join(config.OUTDIR, config.OUTPUT_FILE), sep="\t", index=False)
     logging.info(f"\nWritten to {os.path.join(config.OUTDIR, config.OUTPUT_FILE)}")
+
+    #create another output for unsuccessful liftover cases 
+    unsuccessful_df = post_unsuccessful_for_review(final_df)
+    logging.info(f"Successful wrote {len(unsuccessful_df)} of {n_invalid + n_other_fail} to file.")
 
 
 if __name__ == "__main__":
