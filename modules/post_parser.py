@@ -55,10 +55,15 @@ def load_output(path: str) -> pd.DataFrame:
     Returns a DataFrame with columns: chrom, start, end, uniqueId
     Load the mapped BED4 file (no header)."""
     
-    return pd.read_csv(
+    df = pd.read_csv(
         path, sep="\t", header=None, dtype=str,
-        names=["new_chrom", "new_start", "new_end", "UniqueID"]
+        names=["new_chrom", "new_start", "new_end", "row_number"]
     )
+
+    df["success"] = "Yes"
+    df["new_start"] = pd.to_numeric(df["new_start"], errors="coerce") + 1
+
+    return df
 
 
 def parse_unmapped(path: str) -> pd.DataFrame:
@@ -72,14 +77,25 @@ def parse_unmapped(path: str) -> pd.DataFrame:
     with open(path) as f:
         for line in f:
             line = line.rstrip("\n")
+            
             if not line:
                 continue
+            
             if line.startswith("#"):
                 reason = line.lstrip("#").strip()
+            
             else:
                 fields = line.split("\t")
-                records.append({"UniqueID": fields[3], "reason": reason})
-    return pd.DataFrame(records)
+                records.append({"row_number": fields[3], "success": reason})
+    
+    unmapped = pd.DataFrame(records)
+    unmapped["new_start"] = "na"
+    unmapped["new_end"] = "na"
+    unmapped["new_chrom"] = "na"
+
+    unmapped = unmapped[["new_chrom", "new_start", "new_end", "row_number", "success"]]
+    
+    return unmapped
 
 
 def load_removed_invalid(path: str, id_col: str) -> set:
@@ -109,82 +125,39 @@ def load_removed_invalid(path: str, id_col: str) -> set:
         line = line.strip()
         if not line:
             continue
+        
         if not line.startswith("{"):
+            
             continue
         try:
             records.append(ast.literal_eval(line))
+        
         except (ValueError, SyntaxError):
+            
             try:
                 records.append(ast.literal_eval(sanitise(line)))
+            
             except (ValueError, SyntaxError):
                 logging.warning(f"Could not parse line {line_num},"
                                 "even after sanitising:")
                 logging.warning(f"  {line}")
                 raise
 
-    ids = {str(r[id_col]) for r in records if id_col in r}
-    return ids
+    df_removed = pd.DataFrame(records)
+
+    # Keep only the columns needed
+    if {id_col}.issubset(df_removed.columns):
+        df_removed = df_removed[[id_col]]
+    
+    df_removed["success"] = INVALID_REASON
+    df_removed["new_start"] = "na"
+    df_removed["new_end"] = "na"
+    df_removed["new_chrom"] = "na"
+
+    df_removed = df_removed[["new_chrom", "new_start", "new_end", "row_number", "success"]]
+    return df_removed
 
 
-def add_occurrence_index(df: pd.DataFrame, id_col: str) -> pd.DataFrame:
-    """
-    Add an '_occurrence' column: 0 for the first time an ID appears in this
-    DataFrame, 1 for the second time, and so on. This is what lets us match
-    rows correctly even when the ID itself is duplicated.
-    """
-    df = df.copy()
-    df["_occurrence"] = df.groupby(id_col).cumcount()
-    return df
-
-
-def success_value(row):
-    """
-    This function maps the success value (yes, deleted in new,
-    partially deleted in new, split in new), to the CNV.
-    """
-    if pd.notna(row["new_start"]) and pd.notna(row["new_end"]):
-        return "Yes"
-    if pd.notna(row["reason"]):
-        return row["reason"]
-    return "Unknown - not found in mapped or unmapped output"
-
-
-def merge_population(df, mapped_df, unmapped_df):
-    """
-    This function adds an occurance index to control for 
-    duplicates within the csv file. 
-    """
-
-    df = add_occurrence_index(df,         "UniqueID")
-    mapped = add_occurrence_index(mapped_df,  "UniqueID")
-    unmapped = add_occurrence_index(unmapped_df, "UniqueID")
-
-    merged = df.merge(
-        mapped[["UniqueID", "_occurrence", "new_start", "new_end"]],
-        left_on=["UniqueID", "_occurrence"],
-        right_on=["UniqueID", "_occurrence"],
-        how="left",
-        suffixes=("", "_from_mapped"),
-    )
-    merged = merged.merge(
-        unmapped[["UniqueID", "_occurrence", "reason"]],
-        left_on=["UniqueID", "_occurrence"],
-        right_on=["UniqueID", "_occurrence"],
-        how="left",
-        suffixes=("", "_from_unmapped"),
-    )
-    if merged.empty:
-        merged["success"] = pd.Series(dtype="object")
-    else:
-        merged["success"] = merged.apply(success_value, axis=1)
-
-    return merged
-
-def change_0_based_to_one_based(df):
-    """
-    This function adjusts the start coordinates to be 
-    1-based from 0-based used in the bed function.
-    """
 
 def post_unsuccessful_for_review(df):
 
@@ -205,7 +178,7 @@ def main_post():
     original = load_input(os.path.join(config.OUTDIR_BED, config.ORIGINAL_BED))
 
     # Save original row order immediately
-    original = original.copy()
+    original_df = original.copy()
 
     mapped_36 = load_output(os.path.join(config.OUTDIR, config.MAPPED_BED_36))
     unmapped_36 = parse_unmapped(os.path.join(config.OUTDIR, config.UNMAPPED_BED_36))
@@ -213,84 +186,40 @@ def main_post():
     mapped_37 = load_output(os.path.join(config.OUTDIR, config.MAPPED_BED_37))
     unmapped_37 = parse_unmapped(os.path.join(config.OUTDIR, config.UNMAPPED_BED_37))
 
-    invalid_ids = load_removed_invalid(os.path.join(config.OUTDIR, config.REMOVED_VARIANTS), "UniqueID")
+    invalid_ids = load_removed_invalid(os.path.join(config.OUTDIR, config.REMOVED_VARIANTS), "row_number")
 
-    # Split invalid rows where rows where the start > end
-    is_invalid_mask = original["UniqueID"].astype(str).isin(invalid_ids)
 
-    removed_rows = original.loc[is_invalid_mask].copy()
+    df_all = pd.concat([mapped_36, unmapped_36, mapped_37, unmapped_37, invalid_ids], ignore_index=True)
 
-    # Split valid rows into build
-    valid = original.loc[~is_invalid_mask].copy()
-
-    is_36_mask = valid["buildId"] == "NCBI36"
-
-    sent_36 = valid.loc[is_36_mask].copy()
-    sent_37 = valid.loc[~is_36_mask].copy()   # everything else is GRCh37
-
-    # Merge each with orig
-    result_36 = merge_population(sent_36, mapped_36, unmapped_36)
-    result_37 = merge_population(sent_37, mapped_37, unmapped_37)
-
-    merged = pd.concat(
-        [result_36, result_37],
-        ignore_index=True
-    )
-
-    # Now handle the removed/invalid rows: they have no new_start/new_end,
-    # and their "success" value is the fixed invalid reason
-    removed_rows["new_start"] = pd.NA
-    removed_rows["new_end"] = pd.NA
-    removed_rows["success"] = INVALID_REASON
-
-    # Combine the two populations back into one DataFrame.
-    # Keep only the columns we actually want in the final output.
-    final_cols = list(original.columns) + ["new_start", "new_end", "success"]
-    merged = merged[final_cols]
-    removed_rows = removed_rows[final_cols]
-
-    final_df = pd.concat([merged, removed_rows], ignore_index=True)
-
-    # If you need the final output in the SAME ROW ORDER as your original
-    # input file, restore that order here using the original index
-    original_with_idx = original.reset_index().rename(
-        columns={"index": "_occurrence"})
-
-    final_df = final_df.merge(
-        original_with_idx[["UniqueID", "_occurrence"]]
-        .drop_duplicates(subset="UniqueID", keep="first"),
-        on="UniqueID",
-        how="left"
-    )
-
-    final_df = (final_df
-                .sort_values("_occurrence")
-                .drop(columns=["_occurrence"])
-                .reset_index(drop=True))
-
-    # Change coordinates back to 1-based from 0-based 
-  
-    final_df["new_start"] = (
-        pd.to_numeric(final_df["new_start"], errors="coerce")
-        .add(1)
-        .astype("Int64")
+    merged = original_df.merge(
+        df_all[["row_number", "new_start", "new_end", "success"]],
+        left_on=["row_number"],
+        right_on=["row_number"],
+        how="left",
     )
 
     # Sanity check
-    ncbi36_df = final_df[
-        final_df["buildId"] == "NCBI36"]
 
-    grch37_df = final_df[
-            final_df["buildId"] == "GRCh37"]
+    if original["row_number"].equals(merged["row_number"]):
+        logging.info("✅ row_number order preserved.")
+    else:
+        logging.info("❌ row_number order has changed.")
+
+
+    ncbi36_df = merged[
+        merged["buildId"] == "NCBI36"]
+
+    grch37_df = merged[
+            merged["buildId"] == "GRCh37"]
     
     n_orig = len(original)
-    n_final = len(final_df)
+    n_final = len(merged)
     n_ncbi36 = len(ncbi36_df)
     n_grch37 = len(grch37_df)
-    n_success = (final_df["success"] == "Yes").sum()
+    n_success = (merged["success"] == "Yes").sum()
     n_success_ncbi36 = (ncbi36_df["success"] == "Yes").sum()
     n_success_grch37 = (grch37_df["success"] == "Yes").sum()
-    n_invalid = (final_df["success"] == INVALID_REASON).sum()
+    n_invalid = (merged["success"] == INVALID_REASON).sum()
     n_other_fail = n_final - n_success - n_invalid
 
     logging.info(f"Original rows:        {n_orig}")
@@ -306,17 +235,17 @@ def main_post():
     logging.info(f"Failed during liftover: {n_other_fail}")
     if n_other_fail:
         logging.info("\nFailure reason breakdown (liftover failures only):")
-        logging.info(final_df.loc[
-            (final_df["success"] != "Yes") &
-            (final_df["success"] != INVALID_REASON),
+        logging.info(merged.loc[
+            (merged["success"] != "Yes") &
+            (merged["success"] != INVALID_REASON),
             "success"
         ].value_counts())
 
-    final_df.to_csv(os.path.join(config.OUTDIR, config.OUTPUT_FILE), sep="\t", index=False)
+    merged.to_csv(os.path.join(config.OUTDIR, config.OUTPUT_FILE), sep="\t", index=False)
     logging.info(f"\nWritten to {os.path.join(config.OUTDIR, config.OUTPUT_FILE)}")
 
     #create another output for unsuccessful liftover cases 
-    unsuccessful_df = post_unsuccessful_for_review(final_df)
+    unsuccessful_df = post_unsuccessful_for_review(merged)
     logging.info(f"Successful wrote {len(unsuccessful_df)} of {n_invalid + n_other_fail} to file.")
 
 

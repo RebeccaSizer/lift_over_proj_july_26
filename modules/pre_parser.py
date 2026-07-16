@@ -46,14 +46,7 @@ def load_csv(path_to_csv):
         # Create a uniqueID for each sample
         # Sanitise each component before joining
         # to prevent tab/whitespace splitting the field
-        df_bed["UniqueID"] = (
-            df_bed["sampleID"].astype(str).str.strip()
-            .str.replace(r'\s+', '_', regex=True)
-            + "_"
-            + df_bed["startpos"].astype(str).str.strip()
-            + "_"
-            + df_bed["endpos"].astype(str).str.strip()
-        )
+        df_bed["row_number"] = range(1, len(df) + 1)
 
         # Convert chr numbers (1 to chr1)
         df_bed['chrNum'] = 'chr' + df_bed['chrNum'].astype(str)
@@ -131,14 +124,14 @@ def main_pre():
     df_GRCh37_bed_ucsc["startpos"] = df_GRCh37_bed_ucsc["startpos"] - 1 # Adjust by one to make it 0-based 
 
     # Save the two dataframes  as bed files for liftover with tools (4 cols)
-    df_NCBI36_bed_ucsc[["chrNum", "startpos", "endpos", "UniqueID"]].to_csv(
+    df_NCBI36_bed_ucsc[["chrNum", "startpos", "endpos", "row_number"]].to_csv(
         os.path.join(config.OUTDIR_BED, config.NCBI36_BED),
         sep="\t",
         header=False,
         index=False
     )
 
-    df_GRCh37_bed_ucsc[["chrNum", "startpos", "endpos", "UniqueID"]].to_csv(
+    df_GRCh37_bed_ucsc[["chrNum", "startpos", "endpos", "row_number"]].to_csv(
         os.path.join(config.OUTDIR_BED, config.GRCh37_BED),
         sep="\t",
         header=False,

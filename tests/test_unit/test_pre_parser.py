@@ -47,7 +47,7 @@ def test_correct_headings(tmp_path):
 
 
 # check UniqueID generation
-def test_unique_id_created(tmp_path):
+def test_row_number(tmp_path):
 
     csv_file = tmp_path / "test.csv"
 
@@ -71,7 +71,7 @@ def test_unique_id_created(tmp_path):
 
     result = load_csv(csv_file)
 
-    assert result.loc[0, "UniqueID"] == "ABC123_100_200"
+    assert result.loc[0, "row_number"] == 1
 
 
 # check conversion to 0-based from 1-based
@@ -151,7 +151,7 @@ def test_main_pre_creates_files(monkeypatch, tmp_path):
         "startpos": [100, 200],
         "endpos": [150, 250],
         "buildId": ["NCBI36", "GRCh37"],
-        "UniqueID": ["id1", "id2"],
+        "row_number": ["1", "2"],
         "sampleID": ["s1", "s2"]
     })
 

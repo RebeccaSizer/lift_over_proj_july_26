@@ -21,6 +21,7 @@ https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.g
 import subprocess
 from modules import config
 import logging
+import os
 
 
 # Set up logging
@@ -88,5 +89,5 @@ def run_ucsc(bed_file: str, genome_build):
 
 # Test the function
 if __name__ == '__main__':
-    run_ucsc(config.NCBI36_BED, 36)
-    run_ucsc(config.GRCh37_BED, 37)
+    run_ucsc(os.path.join(config.OUTDIR_BED / config.NCBI36_BED), 36)
+    run_ucsc(os.path.join(config.OUTDIR_BED / config.GRCh37_BED), 37)
