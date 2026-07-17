@@ -21,7 +21,10 @@ https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.g
 import subprocess
 from modules import config
 import logging
+import os
 
+
+# Set up logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -33,9 +36,13 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-# For lifting NCBI36 to GRCh38
+# For lifting NCBI36 or GRCH37 to GRCh38
 def run_ucsc(bed_file: str, genome_build):
-
+    """
+    This function takes a BED4 file and the genome bnuild (int of 36  or 37)
+    and builds and runs the UCSC liftover tool command. 
+    This function outputs a file of mapped and unmapped coordinates
+    """
     if genome_build == 36:
 
         lifted = config.OUTDIR / config.MAPPED_BED_36
@@ -48,7 +55,7 @@ def run_ucsc(bed_file: str, genome_build):
             str(lifted),
             str(unmapped),
             "-bedPlus=3",
-            "-minMatch=0.8"
+            "-minMatch=0.80"
         ]
 
         logging.info(f"UCSC liftover command for build GRCh36 to GRCh38:"
@@ -66,7 +73,7 @@ def run_ucsc(bed_file: str, genome_build):
             str(lifted),
             str(unmapped),
             "-bedPlus=3",
-            "-minMatch=0.8"
+            "-minMatch=0.80"
         ]
 
         logging.info(f"UCSC liftover command for build GRCh37 to GRCh38:"
@@ -82,5 +89,5 @@ def run_ucsc(bed_file: str, genome_build):
 
 # Test the function
 if __name__ == '__main__':
-    run_ucsc(config.NCBI36_BED, 36)
-    run_ucsc(config.GRCh37_BED, 37)
+    run_ucsc(os.path.join(config.OUTDIR_BED / config.NCBI36_BED), 36)
+    run_ucsc(os.path.join(config.OUTDIR_BED / config.GRCh37_BED), 37)

@@ -44,5 +44,6 @@ UNMAPPED_BED_37  = "ucsc_unmapped_grch_37_80.bed"
 # For post_parser #
 ###################
 
-OUTPUT_FILE    = "merged_lifted.csv"    
+OUTPUT_FILE    = "merged_lifted.csv"
+UNSUCCESSFUL = "unsuccessful_liftover.csv"
 REMOVED_VARIANTS = "unmapped_rows.txt" #variants that are removed due to start coord > end coord
