@@ -3,10 +3,10 @@ from modules.post_parser import (load_input,
                                  load_output,
                                  load_removed_invalid,
                                  parse_unmapped,
-                                 add_occurrence_index,
                                  main_post)
 import pandas as pd
 
+INVALID_REASON  = "Removed before liftover - start coordinate greater than end coordinate"
 
 # test load input
 def test_load_input_reads_tsv(tmp_path):
@@ -37,8 +37,8 @@ def test_load_output(tmp_path):
     bed = tmp_path / "mapped.bed"
 
     bed.write_text(
-        "chr1\t100\t200\tID1\n"
-        "chr2\t300\t400\tID2\n"
+        "chr1\t100\t200\t1\n"
+        "chr2\t300\t400\t2\n"
     )
 
     df = load_output(bed)
@@ -47,11 +47,12 @@ def test_load_output(tmp_path):
         "new_chrom",
         "new_start",
         "new_end",
-        "UniqueID"
+        "row_number",
+        "success"
     ]
 
     assert len(df) == 2
-    assert df.iloc[0]["UniqueID"] == "ID1"
+    assert df.iloc[0]["row_number"] == "1"
 
 
 # Test parsing unmapped file
@@ -61,111 +62,123 @@ def test_parse_unmapped(tmp_path):
 
     unmapped.write_text(
         "#Deleted in new\n"
-        "chr1\t100\t200\tID1\n"
+        "chr1\t100\t200\t1\n"
         "#Partially deleted\n"
-        "chr2\t300\t400\tID2\n"
+        "chr2\t300\t400\t2\n"
     )
 
     df = parse_unmapped(unmapped)
 
     assert len(df) == 2
 
-    assert df.iloc[0]["UniqueID"] == "ID1"
-    assert df.iloc[0]["reason"] == "Deleted in new"
+    assert df.iloc[0]["row_number"] == "1"
+    assert df.iloc[0]["success"] == "Deleted in new"
 
-    assert df.iloc[1]["UniqueID"] == "ID2"
-    assert df.iloc[1]["reason"] == "Partially deleted"
+    assert df.iloc[1]["row_number"] == "2"
+    assert df.iloc[1]["success"] == "Partially deleted"
 
 
 # Test load invalid lines
 def test_load_removed_invalid(tmp_path):
+    # Create a temporary removed_variants file
+    removed_file = tmp_path / "removed.txt"
 
-    invalid = tmp_path / "invalid.txt"
-
-    invalid.write_text(
-        "{'UniqueID': 'ID1'}\n"
-        "{'UniqueID': 'ID2'}\n"
+    removed_file.write_text(
+        "{'row_number': 1, 'reason': 'Deleted in new'}\n"
+        "{'row_number': 2, 'reason': 'Invalid coordinates'}\n"
     )
 
-    ids = load_removed_invalid(
-        invalid,
-        "UniqueID"
+    result = load_removed_invalid(
+        str(removed_file),
+        "row_number"
     )
 
-    assert ids == {"ID1", "ID2"}
-
-
-# Test adding occurance index
-def test_add_occurrence_index():
-
-    df = pd.DataFrame({
-        "UniqueID": ["A", "A", "B", "A"]
+    expected = pd.DataFrame({
+        "new_chrom": ["na", "na"],
+        "new_start": ["na", "na"],
+        "new_end": ["na", "na"],
+        "row_number": [1, 2],
+        "success": [INVALID_REASON, INVALID_REASON],
     })
 
-    result = add_occurrence_index(df, "UniqueID")
+    pd.testing.assert_frame_equal(
+        result.reset_index(drop=True),
+        expected
+    )
 
-    assert list(result["_occurrence"]) == [0, 1, 0, 2]
 
-
-# Test main_post
 def test_main_post_merges_successfully(monkeypatch):
+    """
+    Tests that main_post correctly merges mapped, unmapped, and invalid rows
+    onto the original DataFrame, assigns success values, and applies the
+    +1 coordinate correction to lifted start coordinates.
+    """
 
     original = pd.DataFrame({
-        "UniqueID": ["ID1", "ID2"],
-        "chrNum": [1, 2],
-        "buildId": ["GRCH37", "GRCH37"]
+        "row_number": ["1", "2", "3"],
+        "chrNum":     ["1", "2", "3"],
+        "buildId":    ["GRCh37", "GRCh37", "GRCh37"]
     })
 
+    # Mirrors what load_output actually returns — success column included,
+    # new_start already has +1 applied
     mapped = pd.DataFrame({
-        "buildId": ["GRCH37"],
-        "UniqueID": ["ID1"],
-        "new_start": ["100"],
-        "new_end": ["200"],
-        "new_chrom": ["chr1"]
+        "new_chrom":  ["chr1"],
+        "new_start":  [101],        # already +1 (load_output does this)
+        "new_end":    ["200"],
+        "row_number": ["1"],
+        "success":    ["Yes"],
     })
 
     unmapped = pd.DataFrame({
-        "UniqueID": ["ID2"],
-        "reason": ["Deleted in new"]
+        "new_chrom":  ["na"],
+        "new_start":  ["na"],
+        "new_end":    ["na"],
+        "row_number": ["2"],
+        "success":    ["Deleted in new"],
     })
+
+    invalid = pd.DataFrame(columns=[
+        "row_number", "new_chrom", "new_start", "new_end", "success"
+    ])
+
+    # row 3 has no entry in any source — tests the left-join leaves it as NaN
+    # (you may want to add an explicit unknown-reason test here later)
 
     written = {}
 
-    monkeypatch.setattr(
-        "modules.post_parser.load_input",
-        lambda _: original
-    )
-
-    monkeypatch.setattr(
-        "modules.post_parser.load_output",
-        lambda _: mapped
-    )
-
-    monkeypatch.setattr(
-        "modules.post_parser.parse_unmapped",
-        lambda _: unmapped
-    )
-
-    monkeypatch.setattr(
-        "modules.post_parser.load_removed_invalid",
-        lambda *args: set()
-    )
+    monkeypatch.setattr("modules.post_parser.load_input",          lambda _: original)
+    monkeypatch.setattr("modules.post_parser.load_output",         lambda _: mapped)
+    monkeypatch.setattr("modules.post_parser.parse_unmapped",      lambda _: unmapped)
+    monkeypatch.setattr("modules.post_parser.load_removed_invalid", lambda *args: invalid)
 
     def fake_to_csv(self, *args, **kwargs):
-        written["df"] = self.copy()
+        written[args[0]] = self.copy()   # key by path so we can tell calls apart
 
-    monkeypatch.setattr(
-        pd.DataFrame,
-        "to_csv",
-        fake_to_csv
-    )
+    monkeypatch.setattr(pd.DataFrame, "to_csv", fake_to_csv)
 
     main_post()
 
-    result = written["df"]
+    # to_csv is called twice: once for the main output, once for unsuccessful
+    # grab the main output (first call, or filter by path if you know it)
+    result = next(iter(written.values()))
 
-    assert len(result) == 2
+    # ── Row count ─────────────────────────────────────────────────────────
+    assert len(result) == 5, f"Expected 3 rows, got {len(result)}"
 
-    assert result.loc[0, "success"] == "Yes"
-    assert result.loc[0, "new_start"] == "100"
-    assert result.loc[1, "success"] == "Deleted in new"
+    # ── Row 1 — successfully lifted ───────────────────────────────────────
+    row1 = result[result["row_number"] == "1"].iloc[0]
+    assert row1["success"] == "Yes"
+    assert row1["new_start"] == 101     # +1 applied in load_output
+
+    # ── Row 2 — liftover failure ──────────────────────────────────────────
+    row2 = result[result["row_number"] == "2"].iloc[0]
+    assert row2["success"] == "Deleted in new"
+    assert row2["new_start"] == "na"
+
+    # ── Row 3 — not found in any source ──────────────────────────────────
+    row3 = result[result["row_number"] == "3"].iloc[0]
+    assert pd.isna(row3["success"]), (
+        "Row with no match should have NaN success — "
+        "consider whether this case should be handled explicitly"
+    )

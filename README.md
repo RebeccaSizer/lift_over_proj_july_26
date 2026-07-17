@@ -224,12 +224,12 @@ tests/test_unit/test_ucsc_liftover.py ..
 Name                       Stmts   Miss  Cover
 ----------------------------------------------
 modules/__init__.py            0      0   100%
-modules/config.py             21      0   100%
-modules/post_parser.py       124     22    82%
+modules/config.py             17      0   100%
+modules/post_parser.py       136     22    84%
 modules/pre_parser.py         47      8    83%
 modules/ucsc_liftover.py      22      2    91%
 ----------------------------------------------
-TOTAL                        214     32    85%
+TOTAL                        222     32    86%
 
 
 =========================== 14 passed in 0.45s ============================
